@@ -14,6 +14,7 @@ from typing import TextIO
 from . import __version__
 from .diagram import DIRECTIONS, fenced, to_mermaid
 from .engine import Analysis, analyse
+from .html_report import render_html
 from .model import ModelError, SystemModel, load_model
 from .report import render_json, render_markdown
 from .rules import RULES, SEVERITIES, STRIDE
@@ -102,7 +103,7 @@ def cmd_diagram(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     return EXIT_OK
 
 
-RENDERERS = {"md": render_markdown, "json": render_json}
+RENDERERS = {"md": render_markdown, "json": render_json, "html": render_html}
 
 
 def cmd_report(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:

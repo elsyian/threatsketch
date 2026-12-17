@@ -79,6 +79,11 @@ class CliTests(unittest.TestCase):
         code, _, err = run("rules", "--category", "nope")
         self.assertEqual(code, 2)
 
+    def test_report_html(self) -> None:
+        code, out, _ = run("report", SHOP, "--format", "html")
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("<!DOCTYPE html>"))
+
     def test_refuses_to_overwrite_model(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             model = Path(tmp) / "model.yaml"
