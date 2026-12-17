@@ -1,9 +1,11 @@
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from helpers import EXAMPLES
 
@@ -76,6 +78,58 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("TS-T-001", out)
         code, _, err = run("rules", "--category", "nope")
         self.assertEqual(code, 2)
+
+    def test_refuses_to_overwrite_model(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            model = Path(tmp) / "model.yaml"
+            original = (EXAMPLES / "ecommerce-aws.yaml").read_text(encoding="utf-8")
+            model.write_text(original, encoding="utf-8")
+            code, _, err = run("report", str(model), "-o", str(model))
+            self.assertEqual(code, 2)
+            self.assertIn("Refusing to overwrite", err)
+            self.assertEqual(model.read_text(encoding="utf-8"), original)
+
+    def test_unwritable_output_is_a_clean_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "missing-dir" / "report.md"
+            code, _, err = run("report", SHOP, "-o", str(target))
+            self.assertEqual(code, 2)
+            self.assertIn("Cannot write", err)
+            code, _, err = run("diagram", SHOP, "-o", str(target))
+            self.assertEqual(code, 2)
+
+    def test_diagram_to_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "dfd.mmd"
+            code, out, _ = run("diagram", SHOP, "-o", str(target))
+            self.assertEqual(code, 0)
+            self.assertEqual(out, "")
+            self.assertTrue(target.read_text(encoding="utf-8").startswith("flowchart LR"))
+
+    def test_stale_accepted_risk_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            model = Path(tmp) / "m.yaml"
+            model.write_text(
+                "name: M\ncomponents:\n  - {id: u, type: user}\n"
+                "  - {id: s, type: service, controls: [audit_logging, secret_management, least_privilege]}\n"
+                "flows:\n  - {from: u, to: s, protocol: HTTPS, authenticated: true, encrypted: true}\n"
+                "accepted_risks:\n  - {rule: TS-R-002, target: s, reason: Platform logging}\n",
+                encoding="utf-8",
+            )
+            for command in ("validate", "report"):
+                code, _, err = run(command, str(model))
+                self.assertEqual(code, 0)
+                self.assertIn("accepted risk TS-R-002 on 's' no longer matches a threat", err)
+
+    def test_colour_only_when_forced_and_never_in_reports(self) -> None:
+        with mock.patch.dict(os.environ, {"FORCE_COLOR": "1", "NO_COLOR": ""}):
+            _, out, _ = run("rules")
+            self.assertIn("\x1b[", out)
+            _, out, _ = run("report", SHOP)
+            self.assertNotIn("\x1b[", out)
+        with mock.patch.dict(os.environ, {"FORCE_COLOR": "1", "NO_COLOR": "1"}):
+            _, out, _ = run("rules")
+            self.assertNotIn("\x1b[", out)
 
     def test_version(self) -> None:
         stream = io.StringIO()
