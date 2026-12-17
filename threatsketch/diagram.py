@@ -6,8 +6,6 @@ straight into a README, pull request or issue.
 
 from __future__ import annotations
 
-from typing import List, Optional, Set
-
 from .engine import Analysis
 from .model import Component, SystemModel
 
@@ -42,15 +40,15 @@ def _node(component: Component) -> str:
     return f"{node_id(component.id)}{open_}{_label(component.name)}{close}"
 
 
-def to_mermaid(model: SystemModel, analysis: Optional[Analysis] = None, direction: str = "LR") -> str:
+def to_mermaid(model: SystemModel, analysis: Analysis | None = None, direction: str = "LR") -> str:
     """Return Mermaid ``flowchart`` source for the model.
 
     When an ``analysis`` is supplied, components and flows with open high or
     critical threats are highlighted in red.
     """
-    lines: List[str] = [f"flowchart {direction}"]
+    lines: list[str] = [f"flowchart {direction}"]
 
-    placed: Set[str] = set()
+    placed: set[str] = set()
     for boundary in model.boundaries.values():
         lines.append(f'    subgraph b_{boundary.id}["{_label(boundary.name)}"]')
         for cid in boundary.components:

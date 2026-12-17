@@ -12,13 +12,13 @@ from threatsketch.report import render_json, render_markdown, to_dict
 
 
 class DiagramTests(unittest.TestCase):
-    def test_boundaries_become_subgraphs(self):
+    def test_boundaries_become_subgraphs(self) -> None:
         source = to_mermaid(model_from_dict(base_model()))
         self.assertTrue(source.startswith("flowchart LR\n"))
         self.assertIn('subgraph b_dc["Data centre"]', source)
         self.assertEqual(source.count("\n    end"), 2)
 
-    def test_node_shapes_and_edges(self):
+    def test_node_shapes_and_edges(self) -> None:
         raw = base_model()
         raw["flows"][0]["encrypted"] = False
         raw["flows"][0]["authenticated"] = False
@@ -28,13 +28,13 @@ class DiagramTests(unittest.TestCase):
         self.assertIn('c_user -.->|"HTTPS, internal, unauthenticated"| c_web', source)
         self.assertIn('c_web -->|"TLS, confidential"| c_db', source)
 
-    def test_quotes_are_escaped_and_unbounded_components_drawn(self):
+    def test_quotes_are_escaped_and_unbounded_components_drawn(self) -> None:
         raw = base_model()
         raw["components"].append({"id": "end", "name": 'The "end"', "type": "service"})
         source = to_mermaid(model_from_dict(raw))
         self.assertIn('c_end["The #quot;end#quot;"]', source)
 
-    def test_risk_highlighting_only_with_analysis(self):
+    def test_risk_highlighting_only_with_analysis(self) -> None:
         raw = base_model()
         raw["flows"][0]["encrypted"] = False  # high: TS-I-001 on flow 0
         raw["components"][2]["controls"] = []  # high: TS-I-002 on db
@@ -45,28 +45,33 @@ class DiagramTests(unittest.TestCase):
         self.assertIn("linkStyle 0 stroke:#d73a49", highlighted)
         self.assertIn("class c_db risk", highlighted)
 
-    def test_fenced(self):
+    def test_fenced(self) -> None:
         self.assertEqual(fenced("flowchart LR\n"), "```mermaid\nflowchart LR\n```\n")
 
 
 class ReportTests(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.analysis = analyse(load_model(EXAMPLES / "ecommerce-aws.yaml"))
 
-    def test_markdown_sections(self):
+    def test_markdown_sections(self) -> None:
         md = render_markdown(self.analysis)
-        for heading in ("# Threat model: Small e-commerce shop on AWS", "## Summary",
-                        "## Data-flow diagram", "## Threats", "## Accepted risks"):
+        for heading in (
+            "# Threat model: Small e-commerce shop on AWS",
+            "## Summary",
+            "## Data-flow diagram",
+            "## Threats",
+            "## Accepted risks",
+        ):
             self.assertIn(heading, md)
         self.assertIn("```mermaid", md)
         self.assertIn("https://attack.mitre.org/techniques/T1565/002/", md)
 
-    def test_summary_totals_match_open_threats(self):
+    def test_summary_totals_match_open_threats(self) -> None:
         md = render_markdown(self.analysis)
         total = len(self.analysis.open_threats)
         self.assertIn(f"| **{total}** |", md)
 
-    def test_every_open_threat_has_a_detail_section_and_working_anchor(self):
+    def test_every_open_threat_has_a_detail_section_and_working_anchor(self) -> None:
         md = render_markdown(self.analysis)
         for threat in self.analysis.open_threats:
             heading = f"### {threat.id}: {threat.title}"
@@ -74,12 +79,12 @@ class ReportTests(unittest.TestCase):
             anchor = heading[4:].lower().replace(":", "").replace(" ", "-")
             self.assertIn(f"(#{anchor})", md)
 
-    def test_clean_model_report(self):
+    def test_clean_model_report(self) -> None:
         md = render_markdown(analyse(model_from_dict(base_model())))
         self.assertIn("No open threats found", md)
         self.assertNotIn("## Accepted risks", md)
 
-    def test_json_report(self):
+    def test_json_report(self) -> None:
         data = json.loads(render_json(self.analysis))
         self.assertEqual(data["tool"], "threatsketch")
         self.assertEqual(len(data["threats"]), len(self.analysis.threats))
@@ -88,12 +93,15 @@ class ReportTests(unittest.TestCase):
         self.assertIn("mitigations", first)
         self.assertEqual(to_dict(self.analysis)["summary"], self.analysis.counts())
 
-    def test_committed_example_reports_are_up_to_date(self):
+    def test_committed_example_reports_are_up_to_date(self) -> None:
         for path in sorted(EXAMPLES.glob("*.yaml")):
             with self.subTest(example=path.name):
                 committed = path.with_suffix(".report.md").read_text(encoding="utf-8")
-                self.assertEqual(committed, render_markdown(analyse(load_model(path))),
-                                 "regenerate with: threatsketch report <model> -o <model>.report.md")
+                self.assertEqual(
+                    committed,
+                    render_markdown(analyse(load_model(path))),
+                    "regenerate with: threatsketch report <model> -o <model>.report.md",
+                )
 
 
 if __name__ == "__main__":

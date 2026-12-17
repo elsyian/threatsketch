@@ -14,3 +14,9 @@ htmlcov/
 # Scratch reports - the committed ones live in examples/
 /report.md
 /report.json
+.mypy_cache/
+.ruff_cache/
+coverage.xml
+# Built by scripts/build_site.py (deployed by the Pages workflow, not committed)
+/site/
+/report.html

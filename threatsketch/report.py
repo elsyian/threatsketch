@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List
+from typing import Any
 
 from . import __version__
 from .diagram import fenced, to_mermaid
@@ -34,7 +34,7 @@ def _cell(text: str) -> str:
     return text.replace("|", "\\|")
 
 
-def _summary_table(analysis: Analysis) -> List[str]:
+def _summary_table(analysis: Analysis) -> list[str]:
     order = list(reversed(SEVERITIES))  # critical first
     counts = analysis.counts()
     lines = [
@@ -46,16 +46,16 @@ def _summary_table(analysis: Analysis) -> List[str]:
         row = counts[category]
         for s in order:
             totals[s] += row[s]
-        lines.append(f"| {category} | " + " | ".join(str(row[s]) for s in order) + f" | {sum(row.values())} |")
+        lines.append(
+            f"| {category} | " + " | ".join(str(row[s]) for s in order) + f" | {sum(row.values())} |"
+        )
     lines.append(
-        "| **Total** | "
-        + " | ".join(f"**{totals[s]}**" for s in order)
-        + f" | **{sum(totals.values())}** |"
+        "| **Total** | " + " | ".join(f"**{totals[s]}**" for s in order) + f" | **{sum(totals.values())}** |"
     )
     return lines
 
 
-def _threat_detail(analysis: Analysis, threat: Threat) -> List[str]:
+def _threat_detail(analysis: Analysis, threat: Threat) -> list[str]:
     lines = [
         f"### {threat.id}: {threat.title}",
         "",
@@ -79,7 +79,7 @@ def render_markdown(analysis: Analysis) -> str:
     open_threats = analysis.open_threats
     accepted = analysis.accepted_threats
 
-    out: List[str] = [f"# Threat model: {model.name}", ""]
+    out: list[str] = [f"# Threat model: {model.name}", ""]
     if model.description:
         out += [model.description, ""]
     out += [
@@ -113,7 +113,10 @@ def render_markdown(analysis: Analysis) -> str:
         for t in open_threats:
             out += _threat_detail(analysis, t)
     else:
-        out += ["No open threats found. Nice work - but remember the rules only know what the model tells them.", ""]
+        out += [
+            "No open threats found. Nice work - but remember the rules only know what the model tells them.",
+            "",
+        ]
 
     if accepted:
         out += ["## Accepted risks", "", "| ID | Threat | Target | Reason |", "|---|---|---|---|"]
@@ -132,11 +135,11 @@ def _anchor(text: str) -> str:
     return kept.replace(" ", "-")
 
 
-def to_dict(analysis: Analysis) -> Dict[str, Any]:
+def to_dict(analysis: Analysis) -> dict[str, Any]:
     """Plain data structure suitable for JSON output."""
     model = analysis.model
 
-    def threat(t: Threat) -> Dict[str, Any]:
+    def threat(t: Threat) -> dict[str, Any]:
         return {
             "id": t.id,
             "rule": t.rule.id,

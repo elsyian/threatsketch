@@ -11,10 +11,11 @@ support; ``attack`` lists related MITRE ATT&CK technique IDs where one fits.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Dict, Mapping, Tuple
+from typing import Any
 
-STRIDE: Tuple[str, ...] = (
+STRIDE: tuple[str, ...] = (
     "Spoofing",
     "Tampering",
     "Repudiation",
@@ -24,7 +25,7 @@ STRIDE: Tuple[str, ...] = (
 )
 
 # Ordered from least to most severe.
-SEVERITIES: Tuple[str, ...] = ("low", "medium", "high", "critical")
+SEVERITIES: tuple[str, ...] = ("low", "medium", "high", "critical")
 
 # NCSC secure design principle categories.
 ESTABLISH_CONTEXT = "Establish the context"
@@ -46,14 +47,14 @@ class Rule:
     applies_to: str  # "component" or "flow"
     when: Mapping[str, Any]
     description: str
-    mitigations: Tuple[str, ...]
+    mitigations: tuple[str, ...]
     ncsc: str
-    attack: Tuple[str, ...] = ()
+    attack: tuple[str, ...] = ()
     # Bump severity one level when the flow carries "restricted" data.
     escalate_on_restricted: bool = False
 
 
-RULES: Tuple[Rule, ...] = (
+RULES: tuple[Rule, ...] = (
     # --- Spoofing ----------------------------------------------------------
     Rule(
         id="TS-S-001",
@@ -343,9 +344,7 @@ RULES: Tuple[Rule, ...] = (
         when={"type": DATA_STORES, "missing_control": "backups"},
         description="{name} has no declared backups, so ransomware, a bad migration or an accidental "
         "delete could mean permanent data loss.",
-        mitigations=(
-            "Take automated backups, keep an immutable/offline copy and test restores regularly.",
-        ),
+        mitigations=("Take automated backups, keep an immutable/offline copy and test restores regularly.",),
         ncsc=DISRUPTION_DIFFICULT,
         attack=("T1485", "T1486"),
     ),
@@ -358,9 +357,7 @@ RULES: Tuple[Rule, ...] = (
         when={"type": ["queue"], "missing_control": "dead_letter_queue"},
         description="A malformed message on {name} could be retried forever and block consumers "
         "(a 'poison message').",
-        mitigations=(
-            "Configure a dead-letter queue with a retry limit and alert when it is not empty.",
-        ),
+        mitigations=("Configure a dead-letter queue with a retry limit and alert when it is not empty.",),
         ncsc=DISRUPTION_DIFFICULT,
     ),
     Rule(
@@ -434,7 +431,7 @@ RULES: Tuple[Rule, ...] = (
     ),
 )
 
-RULES_BY_ID: Dict[str, Rule] = {rule.id: rule for rule in RULES}
+RULES_BY_ID: dict[str, Rule] = {rule.id: rule for rule in RULES}
 
 
 def escalate(severity: str) -> str:

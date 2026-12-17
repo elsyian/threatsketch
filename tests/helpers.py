@@ -3,6 +3,7 @@
 import copy
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"
@@ -21,8 +22,13 @@ _BASE = {
             "type": "web_app",
             "public": True,
             "controls": [
-                "waf", "rate_limiting", "input_validation", "mfa",
-                "audit_logging", "secret_management", "least_privilege",
+                "waf",
+                "rate_limiting",
+                "input_validation",
+                "mfa",
+                "audit_logging",
+                "secret_management",
+                "least_privilege",
             ],
         },
         {
@@ -37,14 +43,26 @@ _BASE = {
         {"id": "dc", "name": "Data centre", "components": ["web", "db"]},
     ],
     "flows": [
-        {"from": "user", "to": "web", "protocol": "HTTPS", "data": "internal",
-         "authenticated": True, "encrypted": True},
-        {"from": "web", "to": "db", "protocol": "TLS", "data": "confidential",
-         "authenticated": True, "encrypted": True},
+        {
+            "from": "user",
+            "to": "web",
+            "protocol": "HTTPS",
+            "data": "internal",
+            "authenticated": True,
+            "encrypted": True,
+        },
+        {
+            "from": "web",
+            "to": "db",
+            "protocol": "TLS",
+            "data": "confidential",
+            "authenticated": True,
+            "encrypted": True,
+        },
     ],
 }
 
 
-def base_model() -> dict:
+def base_model() -> dict[str, Any]:
     """A well-controlled model that triggers no rules; tests mutate a copy."""
     return copy.deepcopy(_BASE)

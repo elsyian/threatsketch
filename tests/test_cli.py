@@ -13,24 +13,23 @@ from threatsketch.cli import main
 SHOP = str(EXAMPLES / "ecommerce-aws.yaml")
 
 
-def run(*argv):
+def run(*argv: str) -> tuple[int, str, str]:
     out, err = io.StringIO(), io.StringIO()
     code = main(list(argv), out=out, err=err)
     return code, out.getvalue(), err.getvalue()
 
 
 class CliTests(unittest.TestCase):
-    def test_validate_ok(self):
+    def test_validate_ok(self) -> None:
         code, out, _ = run("validate", SHOP)
         self.assertEqual(code, 0)
         self.assertIn("OK: 'Small e-commerce shop on AWS' - 11 components", out)
 
-    def test_validate_reports_problems(self):
+    def test_validate_reports_problems(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "bad.yaml"
             bad.write_text(
-                "name: Broken\ncomponents:\n  - {id: api, type: api}\n"
-                "flows:\n  - {from: ap, to: api}\n",
+                "name: Broken\ncomponents:\n  - {id: api, type: api}\nflows:\n  - {from: ap, to: api}\n",
                 encoding="utf-8",
             )
             code, out, err = run("validate", str(bad))
@@ -39,7 +38,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("1 problem(s) found", err)
         self.assertIn("did you mean 'api'", err)
 
-    def test_report_to_stdout_and_file(self):
+    def test_report_to_stdout_and_file(self) -> None:
         code, out, _ = run("report", SHOP)
         self.assertEqual(code, 0)
         self.assertTrue(out.startswith("# Threat model:"))
@@ -50,17 +49,17 @@ class CliTests(unittest.TestCase):
             self.assertIn("open threats", out)
             self.assertIn("## Summary", target.read_text(encoding="utf-8"))
 
-    def test_report_json(self):
+    def test_report_json(self) -> None:
         code, out, _ = run("report", SHOP, "--format", "json")
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)["model"]["flows"], 10)
 
-    def test_fail_on_threshold(self):
+    def test_fail_on_threshold(self) -> None:
         code, _, err = run("report", SHOP, "--fail-on", "critical")
         self.assertEqual(code, 1)
         self.assertIn("at or above 'critical'", err)
 
-    def test_diagram(self):
+    def test_diagram(self) -> None:
         code, out, _ = run("diagram", SHOP, "--fenced")
         self.assertEqual(code, 0)
         self.assertTrue(out.startswith("```mermaid\nflowchart LR"))
@@ -68,7 +67,7 @@ class CliTests(unittest.TestCase):
         code, out, _ = run("diagram", SHOP, "--plain")
         self.assertNotIn("linkStyle", out)
 
-    def test_rules_listing_and_filter(self):
+    def test_rules_listing_and_filter(self) -> None:
         code, out, _ = run("rules")
         self.assertEqual(code, 0)
         self.assertIn("TS-E-002", out)
@@ -78,7 +77,7 @@ class CliTests(unittest.TestCase):
         code, _, err = run("rules", "--category", "nope")
         self.assertEqual(code, 2)
 
-    def test_version(self):
+    def test_version(self) -> None:
         stream = io.StringIO()
         with self.assertRaises(SystemExit), redirect_stdout(stream), redirect_stderr(stream):
             main(["--version"])

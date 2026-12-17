@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-from typing import List, Optional, TextIO
+from typing import TextIO
 
 from . import __version__
 from .diagram import fenced, to_mermaid
@@ -20,7 +20,7 @@ from .rules import RULES, SEVERITIES, STRIDE
 EXIT_OK, EXIT_THREATS, EXIT_INVALID = 0, 1, 2
 
 
-def _load(path: str, err: TextIO) -> Optional[SystemModel]:
+def _load(path: str, err: TextIO) -> SystemModel | None:
     try:
         return load_model(path)
     except ModelError as exc:
@@ -30,7 +30,7 @@ def _load(path: str, err: TextIO) -> Optional[SystemModel]:
         return None
 
 
-def _write(text: str, output: Optional[str], out: TextIO) -> None:
+def _write(text: str, output: str | None, out: TextIO) -> None:
     if output:
         Path(output).write_text(text, encoding="utf-8")
     else:
@@ -74,7 +74,8 @@ def cmd_report(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         out.write(f"Wrote {args.output}: {len(analysis.open_threats)} open threats ({summary})\n")
 
     if args.fail_on and analysis.at_or_above(args.fail_on):
-        err.write(f"Failing: {len(analysis.at_or_above(args.fail_on))} open threat(s) at or above '{args.fail_on}'\n")
+        failing = len(analysis.at_or_above(args.fail_on))
+        err.write(f"Failing: {failing} open threat(s) at or above '{args.fail_on}'\n")
         return EXIT_THREATS
     return EXIT_OK
 
@@ -87,7 +88,9 @@ def cmd_rules(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     width = max(len(r.title) for r in rules)
     out.write(f"{'ID':<9} {'SEVERITY':<9} {'APPLIES TO':<10} {'TITLE':<{width}}  ATT&CK\n")
     for r in rules:
-        out.write(f"{r.id:<9} {r.severity:<9} {r.applies_to:<10} {r.title:<{width}}  {', '.join(r.attack) or '-'}\n")
+        out.write(
+            f"{r.id:<9} {r.severity:<9} {r.applies_to:<10} {r.title:<{width}}  {', '.join(r.attack) or '-'}\n"
+        )
     out.write(f"\n{len(rules)} rule(s)\n")
     return EXIT_OK
 
@@ -105,7 +108,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("model", help="path to the YAML model")
     p.add_argument("-o", "--output", help="write to this file instead of stdout")
     p.add_argument("-f", "--format", choices=["md", "json"], default="md", help="report format (default: md)")
-    p.add_argument("--fail-on", choices=SEVERITIES, help="exit 1 if any open threat is at or above this severity")
+    p.add_argument(
+        "--fail-on", choices=SEVERITIES, help="exit 1 if any open threat is at or above this severity"
+    )
     p.set_defaults(func=cmd_report)
 
     p = sub.add_parser("diagram", help="print a Mermaid data-flow diagram")
@@ -126,9 +131,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[List[str]] = None, out: TextIO = sys.stdout, err: TextIO = sys.stderr) -> int:
+def main(argv: list[str] | None = None, out: TextIO = sys.stdout, err: TextIO = sys.stderr) -> int:
     args = build_parser().parse_args(argv)
-    return args.func(args, out, err)
+    code: int = args.func(args, out, err)
+    return code
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -15,13 +15,14 @@ from __future__ import annotations
 
 import difflib
 import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Tuple, Union
+from typing import Any
 
 import yaml
 
-COMPONENT_TYPES: Tuple[str, ...] = (
+COMPONENT_TYPES: tuple[str, ...] = (
     "user",
     "web_app",
     "api",
@@ -34,9 +35,9 @@ COMPONENT_TYPES: Tuple[str, ...] = (
 )
 
 # Ordered from least to most sensitive.
-CLASSIFICATIONS: Tuple[str, ...] = ("public", "internal", "confidential", "restricted")
+CLASSIFICATIONS: tuple[str, ...] = ("public", "internal", "confidential", "restricted")
 
-CONTROLS: Dict[str, str] = {
+CONTROLS: dict[str, str] = {
     "audit_logging": "Security-relevant events are logged centrally and protected from tampering.",
     "backups": "Regular, tested backups held somewhere an attacker cannot easily reach.",
     "dead_letter_queue": "Poison or failed messages are parked rather than retried forever.",
@@ -58,7 +59,7 @@ TOP_LEVEL_KEYS = {"name", "description", "components", "boundaries", "flows", "a
 class ModelError(Exception):
     """Raised when a model fails validation. ``errors`` lists every problem."""
 
-    def __init__(self, errors: List[str]) -> None:
+    def __init__(self, errors: list[str]) -> None:
         self.errors = errors
         super().__init__("\n".join(errors))
 
@@ -69,7 +70,7 @@ class Component:
     name: str
     type: str
     public: bool = False
-    controls: FrozenSet[str] = frozenset()
+    controls: frozenset[str] = frozenset()
     description: str = ""
 
     def has_control(self, control: str) -> bool:
@@ -80,7 +81,7 @@ class Component:
 class Boundary:
     id: str
     name: str
-    components: Tuple[str, ...]
+    components: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -106,12 +107,12 @@ class AcceptedRisk:
 class SystemModel:
     name: str
     description: str
-    components: Dict[str, Component]
-    boundaries: Dict[str, Boundary]
-    flows: List[Flow]
-    accepted_risks: List[AcceptedRisk] = field(default_factory=list)
+    components: dict[str, Component]
+    boundaries: dict[str, Boundary]
+    flows: list[Flow]
+    accepted_risks: list[AcceptedRisk] = field(default_factory=list)
 
-    def boundary_of(self, component_id: str) -> Optional[str]:
+    def boundary_of(self, component_id: str) -> str | None:
         """Return the id of the boundary containing a component, if any."""
         for boundary in self.boundaries.values():
             if component_id in boundary.components:
@@ -122,11 +123,11 @@ class SystemModel:
         """A flow crosses a boundary when its two ends live in different zones."""
         return self.boundary_of(flow.source) != self.boundary_of(flow.target)
 
-    def inbound(self, component_id: str) -> List[Flow]:
+    def inbound(self, component_id: str) -> list[Flow]:
         return [f for f in self.flows if f.target == component_id]
 
 
-def _suggest(value: str, options: Any) -> str:
+def _suggest(value: object, options: Iterable[str]) -> str:
     match = difflib.get_close_matches(str(value), list(options), n=1)
     return f" (did you mean '{match[0]}'?)" if match else ""
 
@@ -136,10 +137,10 @@ class _Parser:
 
     def __init__(self, raw: Any) -> None:
         self.raw = raw
-        self.errors: List[str] = []
+        self.errors: list[str] = []
         # Every syntactically valid component id, even if the rest of the component is broken,
         # so one typo does not cascade into 'unknown component' errors elsewhere.
-        self.declared: Dict[str, None] = {}
+        self.declared: dict[str, None] = {}
 
     def error(self, where: str, message: str) -> None:
         self.errors.append(f"{where}: {message}")
@@ -175,7 +176,7 @@ class _Parser:
 
     # -- helpers -----------------------------------------------------------
 
-    def _list(self, value: Any, where: str, required: bool) -> List[Any]:
+    def _list(self, value: Any, where: str, required: bool) -> list[Any]:
         if value is None:
             if required:
                 self.error(where, "section is required and must be a list")
@@ -200,8 +201,8 @@ class _Parser:
 
     # -- sections ----------------------------------------------------------
 
-    def _components(self, raw: Any) -> Dict[str, Component]:
-        components: Dict[str, Component] = {}
+    def _components(self, raw: Any) -> dict[str, Component]:
+        components: dict[str, Component] = {}
         for i, item in enumerate(self._list(raw, "components", required=True)):
             where = f"components[{i}]"
             if not isinstance(item, Mapping):
@@ -227,7 +228,9 @@ class _Parser:
             controls = set()
             for control in self._list(item.get("controls", []), f"{where}.controls", required=False):
                 if control not in CONTROLS:
-                    self.error(f"{where}.controls", f"unknown control {control!r}{_suggest(control, CONTROLS)}")
+                    self.error(
+                        f"{where}.controls", f"unknown control {control!r}{_suggest(control, CONTROLS)}"
+                    )
                 else:
                     controls.add(control)
             components[cid] = Component(
@@ -240,9 +243,9 @@ class _Parser:
             )
         return components
 
-    def _boundaries(self, raw: Any) -> Dict[str, Boundary]:
-        boundaries: Dict[str, Boundary] = {}
-        owner: Dict[str, str] = {}
+    def _boundaries(self, raw: Any) -> dict[str, Boundary]:
+        boundaries: dict[str, Boundary] = {}
+        owner: dict[str, str] = {}
         for i, item in enumerate(self._list(raw, "boundaries", required=False)):
             where = f"boundaries[{i}]"
             if not isinstance(item, Mapping):
@@ -268,9 +271,9 @@ class _Parser:
             boundaries[bid] = Boundary(id=bid, name=str(item.get("name", bid)), components=tuple(members))
         return boundaries
 
-    def _flows(self, raw: Any) -> List[Flow]:
-        flows: List[Flow] = []
-        seen: Dict[str, int] = {}
+    def _flows(self, raw: Any) -> list[Flow]:
+        flows: list[Flow] = []
+        seen: dict[str, int] = {}
         for i, item in enumerate(self._list(raw, "flows", required=True)):
             where = f"flows[{i}]"
             if not isinstance(item, Mapping):
@@ -302,8 +305,8 @@ class _Parser:
             flows.append(
                 Flow(
                     id=str(fid),
-                    source=source,
-                    target=target,
+                    source=str(source),
+                    target=str(target),
                     protocol=str(item.get("protocol", "unspecified")),
                     data=data,
                     authenticated=authenticated,
@@ -314,13 +317,13 @@ class _Parser:
         return flows
 
     def _accepted(
-        self, raw: Any, components: Mapping[str, Component], flows: List[Flow]
-    ) -> List[AcceptedRisk]:
+        self, raw: Any, components: Mapping[str, Component], flows: list[Flow]
+    ) -> list[AcceptedRisk]:
         # Imported here to avoid a circular import (rules -> model).
         from .rules import RULES_BY_ID
 
         targets = set(components) | {f.id for f in flows}
-        accepted: List[AcceptedRisk] = []
+        accepted: list[AcceptedRisk] = []
         for i, item in enumerate(self._list(raw, "accepted_risks", required=False)):
             where = f"accepted_risks[{i}]"
             if not isinstance(item, Mapping):
@@ -331,7 +334,9 @@ class _Parser:
                 self.error(f"{where}.rule", f"unknown rule {rule!r}{_suggest(rule, RULES_BY_ID)}")
                 continue
             if target not in targets:
-                self.error(f"{where}.target", f"unknown component or flow {target!r}{_suggest(target, targets)}")
+                self.error(
+                    f"{where}.target", f"unknown component or flow {target!r}{_suggest(target, targets)}"
+                )
                 continue
             if not isinstance(reason, str) or not reason.strip():
                 self.error(f"{where}.reason", "say why the risk is accepted - future you will thank you")
@@ -345,7 +350,7 @@ def model_from_dict(raw: Any) -> SystemModel:
     return _Parser(raw).parse()
 
 
-def load_model(path: Union[str, Path]) -> SystemModel:
+def load_model(path: str | Path) -> SystemModel:
     """Read and validate a YAML model file."""
     path = Path(path)
     try:
