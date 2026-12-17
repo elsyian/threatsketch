@@ -1,0 +1,155 @@
+# A small online shop running on AWS.
+# Storefront (CloudFront + ECS), an orders API, RDS Postgres, S3 for images,
+# SQS for order events, and two third parties: payments and email.
+
+name: Small e-commerce shop on AWS
+description: >
+  A typical small-business web shop. Shoppers browse and check out on the
+  storefront; the orders API stores orders in Postgres and hands fulfilment
+  off to a worker via SQS. Card payments are delegated to a payment provider.
+
+components:
+  - id: shopper
+    name: Shopper
+    type: user
+    public: true
+
+  - id: admin
+    name: Shop admin
+    type: user
+
+  - id: storefront
+    name: Storefront (ECS)
+    type: web_app
+    public: true
+    controls: [waf, rate_limiting, input_validation, secret_management, least_privilege]
+
+  - id: product_images
+    name: Product images (S3)
+    type: storage
+    controls: [encryption_at_rest, backups]
+
+  - id: bastion
+    name: Bastion host
+    type: service
+    controls: [audit_logging, least_privilege]
+
+  - id: orders_api
+    name: Orders API
+    type: api
+    controls: [input_validation, audit_logging, least_privilege, secret_management]
+
+  - id: orders_db
+    name: Orders DB (RDS Postgres)
+    type: database
+    controls: [encryption_at_rest, backups, audit_logging]
+
+  - id: order_events
+    name: Order events (SQS)
+    type: queue
+
+  - id: fulfilment
+    name: Fulfilment worker
+    type: service
+    controls: [least_privilege, secret_management]
+
+  - id: payments
+    name: Payment provider
+    type: external_service
+
+  - id: email
+    name: Email provider
+    type: external_service
+
+boundaries:
+  - id: internet
+    name: Internet
+    components: [shopper, admin]
+  - id: aws_public
+    name: AWS public subnet
+    components: [storefront, bastion, product_images]
+  - id: aws_private
+    name: AWS private subnet
+    components: [orders_api, orders_db, order_events, fulfilment]
+  - id: third_parties
+    name: Third parties
+    components: [payments, email]
+
+flows:
+  - from: shopper
+    to: storefront
+    protocol: HTTPS
+    data: confidential
+    authenticated: false   # guest checkout is allowed
+    encrypted: true
+
+  - from: shopper
+    to: product_images
+    protocol: HTTPS
+    data: public
+    authenticated: false   # public bucket behind CloudFront
+    encrypted: true
+
+  - from: storefront
+    to: orders_api
+    protocol: HTTPS
+    data: confidential
+    authenticated: true
+    encrypted: true
+
+  - from: orders_api
+    to: orders_db
+    protocol: PostgreSQL/TLS
+    data: restricted
+    authenticated: true
+    encrypted: true
+
+  - from: orders_api
+    to: payments
+    protocol: HTTPS
+    data: restricted
+    authenticated: true
+    encrypted: true
+
+  - from: orders_api
+    to: order_events
+    protocol: SQS
+    data: internal
+    authenticated: true
+    encrypted: true
+
+  - from: order_events
+    to: fulfilment
+    protocol: SQS
+    data: internal
+    authenticated: true
+    encrypted: true
+
+  - from: fulfilment
+    to: email
+    protocol: SMTP
+    data: confidential
+    authenticated: true
+    encrypted: false       # legacy relay, STARTTLS not enforced
+
+  - from: admin
+    to: bastion
+    protocol: SSH
+    data: restricted
+    authenticated: true
+    encrypted: true
+
+  - from: bastion
+    to: orders_db
+    protocol: PostgreSQL
+    data: restricted
+    authenticated: true
+    encrypted: false
+
+accepted_risks:
+  - rule: TS-D-004
+    target: email
+    reason: Order confirmation emails are best-effort; the provider queues and retries.
+  - rule: TS-S-002
+    target: shopper->product_images
+    reason: Product images are deliberately public marketing content.

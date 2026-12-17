@@ -1,0 +1,179 @@
+# A connected-car telemetry backend.
+# Vehicles stream telemetry over MQTT, drivers see their trips in a mobile
+# app, support staff use an internal console, and an insurer receives
+# driving-behaviour data for a usage-based insurance product.
+
+name: Connected-car telemetry platform
+description: >
+  Vehicles publish telemetry (location, speed, diagnostics) to an MQTT broker.
+  An ingest service stores it in a time-series database and archives raw
+  data to object storage. Drivers use a mobile app backed by a public API,
+  and firmware is delivered over the air from a storage bucket.
+
+components:
+  - id: vehicle
+    name: Vehicle telematics unit
+    type: device
+    controls: [signed_updates]
+
+  - id: workshop
+    name: Workshop engineer
+    type: user
+
+  - id: driver
+    name: Driver (mobile app)
+    type: user
+    public: true
+
+  - id: support_agent
+    name: Support agent
+    type: user
+
+  - id: broker
+    name: MQTT broker
+    type: queue
+    controls: [dead_letter_queue]
+
+  - id: driver_api
+    name: Driver API
+    type: api
+    public: true
+    controls: [input_validation, rate_limiting, secret_management, audit_logging, least_privilege]
+
+  - id: ota_bucket
+    name: Firmware bucket (OTA)
+    type: storage
+    controls: [encryption_at_rest, backups, audit_logging]
+
+  - id: ingest
+    name: Telemetry ingest service
+    type: service
+    controls: [secret_management]
+
+  - id: telemetry_db
+    name: Telemetry DB (time-series)
+    type: database
+    controls: [encryption_at_rest, backups]
+
+  - id: raw_archive
+    name: Raw telemetry archive
+    type: storage
+    controls: [backups]
+
+  - id: support_console
+    name: Support console
+    type: web_app
+    controls: [input_validation, audit_logging, secret_management, least_privilege]
+
+  - id: insurer
+    name: Insurance partner
+    type: external_service
+
+  - id: maps
+    name: Maps provider
+    type: external_service
+
+boundaries:
+  - id: in_vehicle
+    name: Vehicle
+    components: [vehicle]
+  - id: internet
+    name: Internet
+    components: [driver, workshop]
+  - id: corporate
+    name: Corporate network
+    components: [support_agent]
+  - id: cloud_edge
+    name: Cloud edge
+    components: [broker, driver_api, ota_bucket]
+  - id: cloud_core
+    name: Cloud core
+    components: [ingest, telemetry_db, raw_archive, support_console]
+  - id: partners
+    name: Partners
+    components: [insurer, maps]
+
+flows:
+  - from: vehicle
+    to: broker
+    protocol: MQTT/TLS
+    data: confidential
+    authenticated: true    # but with a fleet-wide shared client certificate
+    encrypted: true
+
+  - from: broker
+    to: ingest
+    protocol: MQTT/TLS
+    data: confidential
+    authenticated: true
+    encrypted: true
+
+  - from: ingest
+    to: telemetry_db
+    protocol: HTTPS
+    data: confidential
+    authenticated: true
+    encrypted: true
+
+  - from: ingest
+    to: raw_archive
+    protocol: HTTPS
+    data: restricted
+    authenticated: true
+    encrypted: true
+
+  - from: ingest
+    to: insurer
+    protocol: HTTPS
+    data: restricted       # per-trip location and driving behaviour
+    authenticated: true
+    encrypted: true
+
+  - from: driver
+    to: driver_api
+    protocol: HTTPS
+    data: confidential
+    authenticated: true
+    encrypted: true
+
+  - from: driver_api
+    to: telemetry_db
+    protocol: HTTPS
+    data: confidential
+    authenticated: true
+    encrypted: true
+
+  - from: driver_api
+    to: maps
+    protocol: HTTPS
+    data: internal
+    authenticated: true
+    encrypted: true
+
+  - from: vehicle
+    to: ota_bucket
+    protocol: HTTPS
+    data: internal
+    authenticated: false   # firmware images fetched by URL
+    encrypted: true
+
+  - from: support_agent
+    to: support_console
+    protocol: HTTPS
+    data: confidential
+    authenticated: true
+    encrypted: true
+
+  - from: support_console
+    to: telemetry_db
+    protocol: HTTPS
+    data: confidential
+    authenticated: true
+    encrypted: true
+
+  - from: workshop
+    to: vehicle
+    protocol: Telnet
+    data: internal
+    authenticated: true
+    encrypted: false       # factory debug shell still enabled on older units
