@@ -127,6 +127,13 @@ class SystemModel:
         """A flow crosses a boundary when its two ends live in different zones."""
         return self.boundary_of(flow.source) != self.boundary_of(flow.target)
 
+    def flow(self, flow_id: str) -> Flow:
+        """Return the flow with this id (``KeyError`` if there is none)."""
+        for flow in self.flows:
+            if flow.id == flow_id:
+                return flow
+        raise KeyError(flow_id)
+
     def inbound(self, component_id: str) -> list[Flow]:
         return [f for f in self.flows if f.target == component_id]
 

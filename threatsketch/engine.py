@@ -115,17 +115,36 @@ def matches(rule: Rule, model: SystemModel, subject: Any) -> bool:
 # --- analysis -------------------------------------------------------------------
 
 
-def _describe(rule: Rule, model: SystemModel, subject: Any) -> str:
+def _identity(text: str) -> str:
+    return text
+
+
+def _describe(rule: Rule, model: SystemModel, subject: Any, escape: Callable[[str], str] = _identity) -> str:
+    """Fill in a rule's description template.
+
+    ``escape`` is applied to every model-supplied value (never to the template itself),
+    so renderers can make user text safe for their output format.
+    """
     if isinstance(subject, Component):
-        return rule.description.format(name=subject.name, type=subject.type)
+        return rule.description.format(name=escape(subject.name), type=escape(subject.type))
     flow: Flow = subject
     return rule.description.format(
-        source=model.components[flow.source].name,
-        target=model.components[flow.target].name,
-        protocol=flow.protocol,
+        source=escape(model.components[flow.source].name),
+        target=escape(model.components[flow.target].name),
+        protocol=escape(flow.protocol),
         data=flow.data,
         Data=flow.data.capitalize(),
     )
+
+
+def describe(threat: Threat, model: SystemModel, escape: Callable[[str], str] = _identity) -> str:
+    """Re-render a threat's description, escaping model-supplied values with ``escape``."""
+    subject: Component | Flow
+    if threat.target_kind == "component":
+        subject = model.components[threat.target]
+    else:
+        subject = model.flow(threat.target)
+    return _describe(threat.rule, model, subject, escape)
 
 
 def _severity(rule: Rule, subject: Any) -> str:

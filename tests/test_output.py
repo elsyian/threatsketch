@@ -8,7 +8,7 @@ from helpers import EXAMPLES, base_model
 from threatsketch.diagram import fenced, to_mermaid
 from threatsketch.engine import analyse
 from threatsketch.model import load_model, model_from_dict
-from threatsketch.report import render_json, render_markdown, to_dict
+from threatsketch.report import md_escape, render_json, render_markdown, to_dict
 
 
 class DiagramTests(unittest.TestCase):
@@ -101,6 +101,30 @@ class ReportTests(unittest.TestCase):
         md = render_markdown(analyse(model_from_dict(base_model())))
         self.assertIn("No open threats found", md)
         self.assertNotIn("## Accepted risks", md)
+
+    def test_model_text_is_escaped_in_markdown(self) -> None:
+        raw = base_model()
+        raw["name"] = "Shop <script>alert(1)</script>"
+        raw["description"] = "- not a list\n[link](https://evil.example)"
+        raw["components"][2]["name"] = "DB | <img src=x onerror=alert(1)>"
+        raw["components"][2]["controls"] = []
+        raw["accepted_risks"] = [{"rule": "TS-D-002", "target": "db", "reason": "**bold** | pipe"}]
+        md = render_markdown(analyse(model_from_dict(raw)))
+        self.assertIn("# Threat model: Shop \\<script\\>alert(1)\\</script\\>", md)
+        self.assertIn("\\- not a list", md)
+        self.assertIn("\\[link\\](https://evil.example)", md)
+        self.assertNotIn("<img", md.replace("\\<img", ""))
+        self.assertIn("DB \\| \\<img src=x onerror=alert(1)\\>", md)
+        self.assertIn("\\*\\*bold\\*\\* \\| pipe", md)
+        # JSON keeps the raw text: escaping is the renderer's job.
+        data = to_dict(analyse(model_from_dict(raw)))
+        self.assertIn("DB | <img", data["threats"][0]["target_label"])
+
+    def test_md_escape(self) -> None:
+        self.assertEqual(md_escape("1. x"), "1\\. x")
+        self.assertEqual(md_escape("- x"), "\\- x")
+        self.assertEqual(md_escape("a-b 3.5 (c)"), "a-b 3.5 (c)")
+        self.assertEqual(md_escape("a_b`c"), "a\\_b\\`c")
 
     def test_json_report(self) -> None:
         data = json.loads(render_json(self.analysis))
