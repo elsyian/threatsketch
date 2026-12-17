@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 # The import package and console command are both `threatsketch`; the PyPI
 # distribution name differs because `threatsketch` is already taken there.
 name = "threatsketch-cli"
-version = "0.1.0"
+version = "0.2.0"
 description = "Threat models written as code: STRIDE threats, Mermaid diagrams and Markdown/JSON/HTML reports from a YAML system description."
 readme = "README.md"
 license = "MIT"
