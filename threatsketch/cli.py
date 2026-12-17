@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TextIO
 
 from . import __version__
-from .diagram import fenced, to_mermaid
+from .diagram import DIRECTIONS, fenced, to_mermaid
 from .engine import analyse
 from .model import ModelError, SystemModel, load_model
 from .report import render_json, render_markdown
@@ -118,7 +118,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--output", help="write to this file instead of stdout")
     p.add_argument("--fenced", action="store_true", help="wrap in a ```mermaid code fence")
     p.add_argument("--plain", action="store_true", help="do not highlight high/critical threats")
-    p.add_argument("--direction", choices=["LR", "TB", "RL", "BT"], default="LR", help="layout direction")
+    p.add_argument("--direction", choices=DIRECTIONS, default="LR", help="layout direction")
     p.set_defaults(func=cmd_diagram)
 
     p = sub.add_parser("validate", help="check a model for mistakes")

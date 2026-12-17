@@ -34,6 +34,24 @@ class DiagramTests(unittest.TestCase):
         source = to_mermaid(model_from_dict(raw))
         self.assertIn('c_end["The #quot;end#quot;"]', source)
 
+    def test_labels_cannot_inject_mermaid_syntax(self) -> None:
+        raw = base_model()
+        raw["components"][1]["name"] = 'Web"]\n    click c_web "https://evil.example"\n    x["'
+        raw["boundaries"][1]["name"] = "<img src=x onerror=alert(1)> & `code` #quot;"
+        raw["flows"][0]["protocol"] = "HTTPS|\nend"
+        source = to_mermaid(model_from_dict(raw))
+        lines = source.splitlines()
+        self.assertFalse(any(line.strip().startswith("click") for line in lines))
+        self.assertNotIn("<img", source)
+        self.assertNotIn("`", source)
+        self.assertIn("#lt;img src=x onerror=alert(1)#gt; #amp; #96;code#96; #35;quot;", source)
+        # Every label stays on its own statement line.
+        self.assertEqual(len(lines), len(to_mermaid(model_from_dict(base_model())).splitlines()))
+
+    def test_invalid_direction_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            to_mermaid(model_from_dict(base_model()), direction="LR\nclick")
+
     def test_risk_highlighting_only_with_analysis(self) -> None:
         raw = base_model()
         raw["flows"][0]["encrypted"] = False  # high: TS-I-001 on flow 0

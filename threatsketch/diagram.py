@@ -25,9 +25,30 @@ SHAPES = {
 RISKY = ("high", "critical")
 
 
+DIRECTIONS = ("LR", "TB", "RL", "BT")
+
+# Mermaid entity codes. '#' is escaped first (in the same pass) so user text such as
+# "#quot;" cannot smuggle in an entity; '<'/'>' and '&' stop labels being read as HTML;
+# backticks would otherwise switch Mermaid into Markdown-string mode or close a code fence.
+_MERMAID_ESCAPES = str.maketrans(
+    {
+        "#": "#35;",
+        '"': "#quot;",
+        "<": "#lt;",
+        ">": "#gt;",
+        "&": "#amp;",
+        "`": "#96;",
+    }
+)
+
+
 def _label(text: str) -> str:
-    """Escape text for use inside a quoted Mermaid label."""
-    return text.replace('"', "#quot;")
+    """Escape text for use inside a quoted Mermaid label.
+
+    Newlines are collapsed too: a raw newline would end the statement and let the
+    rest of the label be parsed as new Mermaid syntax.
+    """
+    return " ".join(text.split()).translate(_MERMAID_ESCAPES)
 
 
 def node_id(component_id: str) -> str:
@@ -46,6 +67,8 @@ def to_mermaid(model: SystemModel, analysis: Analysis | None = None, direction: 
     When an ``analysis`` is supplied, components and flows with open high or
     critical threats are highlighted in red.
     """
+    if direction not in DIRECTIONS:
+        raise ValueError(f"direction must be one of {', '.join(DIRECTIONS)}, got {direction!r}")
     lines: list[str] = [f"flowchart {direction}"]
 
     placed: set[str] = set()
