@@ -81,7 +81,7 @@ flowchart LR
 - **STRIDE:** Information Disclosure
 - **Severity:** critical
 - **Rule:** `TS-I-001`
-- **NCSC principle:** Make compromise difficult
+- **NCSC principle:** Making compromise difficult
 - **MITRE ATT&CK:** [T1040](https://attack.mitre.org/techniques/T1040/), [T1557](https://attack.mitre.org/techniques/T1557/)
 
 Restricted data leaves one trust zone for another (Bastion host -> Orders DB (RDS Postgres)) over PostgreSQL without encryption and can be read in transit.
@@ -97,7 +97,7 @@ Restricted data leaves one trust zone for another (Bastion host -> Orders DB (RD
 - **STRIDE:** Tampering
 - **Severity:** high
 - **Rule:** `TS-T-001`
-- **NCSC principle:** Make compromise difficult
+- **NCSC principle:** Making compromise difficult
 - **MITRE ATT&CK:** [T1565.002](https://attack.mitre.org/techniques/T1565/002/), [T1557](https://attack.mitre.org/techniques/T1557/)
 
 Restricted data travels from Bastion host to Orders DB (RDS Postgres) over PostgreSQL without encryption, so anyone on the path can alter it undetected.
@@ -113,7 +113,7 @@ Restricted data travels from Bastion host to Orders DB (RDS Postgres) over Postg
 - **STRIDE:** Information Disclosure
 - **Severity:** high
 - **Rule:** `TS-I-001`
-- **NCSC principle:** Make compromise difficult
+- **NCSC principle:** Making compromise difficult
 - **MITRE ATT&CK:** [T1040](https://attack.mitre.org/techniques/T1040/), [T1557](https://attack.mitre.org/techniques/T1557/)
 
 Confidential data leaves one trust zone for another (Fulfilment worker -> Email provider) over SMTP without encryption and can be read in transit.
@@ -129,7 +129,7 @@ Confidential data leaves one trust zone for another (Fulfilment worker -> Email 
 - **STRIDE:** Information Disclosure
 - **Severity:** high
 - **Rule:** `TS-I-003`
-- **NCSC principle:** Reduce the impact of compromise
+- **NCSC principle:** Reducing the impact of compromise
 
 Restricted data is sent from Orders API to the third party Payment provider. A breach on their side becomes your data breach.
 
@@ -144,7 +144,7 @@ Restricted data is sent from Orders API to the third party Payment provider. A b
 - **STRIDE:** Elevation of Privilege
 - **Severity:** high
 - **Rule:** `TS-E-001`
-- **NCSC principle:** Reduce the impact of compromise
+- **NCSC principle:** Reducing the impact of compromise
 - **MITRE ATT&CK:** [T1190](https://attack.mitre.org/techniques/T1190/)
 
 Shopper talks straight to Product images (S3) from another trust zone, skipping the application layer and its authorisation checks.
@@ -160,7 +160,7 @@ Shopper talks straight to Product images (S3) from another trust zone, skipping 
 - **STRIDE:** Elevation of Privilege
 - **Severity:** high
 - **Rule:** `TS-E-002`
-- **NCSC principle:** Make compromise difficult
+- **NCSC principle:** Making compromise difficult
 - **MITRE ATT&CK:** [T1021](https://attack.mitre.org/techniques/T1021/), [T1078](https://attack.mitre.org/techniques/T1078/)
 
 Shop admin reaches Bastion host over SSH, an administrative protocol, from another trust zone. Stolen admin credentials would give direct control.
@@ -176,7 +176,7 @@ Shop admin reaches Bastion host over SSH, an administrative protocol, from anoth
 - **STRIDE:** Spoofing
 - **Severity:** medium
 - **Rule:** `TS-S-003`
-- **NCSC principle:** Make compromise difficult
+- **NCSC principle:** Making compromise difficult
 - **MITRE ATT&CK:** [T1110](https://attack.mitre.org/techniques/T1110/), [T1078](https://attack.mitre.org/techniques/T1078/)
 
 People sign in to Storefront (ECS) without MFA, so a phished or reused password is enough to take over an account.
@@ -192,7 +192,7 @@ People sign in to Storefront (ECS) without MFA, so a phished or reused password 
 - **STRIDE:** Tampering
 - **Severity:** medium
 - **Rule:** `TS-T-001`
-- **NCSC principle:** Make compromise difficult
+- **NCSC principle:** Making compromise difficult
 - **MITRE ATT&CK:** [T1565.002](https://attack.mitre.org/techniques/T1565/002/), [T1557](https://attack.mitre.org/techniques/T1557/)
 
 Confidential data travels from Fulfilment worker to Email provider over SMTP without encryption, so anyone on the path can alter it undetected.
@@ -208,8 +208,7 @@ Confidential data travels from Fulfilment worker to Email provider over SMTP wit
 - **STRIDE:** Repudiation
 - **Severity:** medium
 - **Rule:** `TS-R-001`
-- **NCSC principle:** Make compromise detection easier
-- **MITRE ATT&CK:** [T1070](https://attack.mitre.org/techniques/T1070/)
+- **NCSC principle:** Making compromise detection easier
 
 Access to Product images (S3) is not audit-logged, so it would be hard to prove who read or changed data after an incident.
 
@@ -224,7 +223,7 @@ Access to Product images (S3) is not audit-logged, so it would be hard to prove 
 - **STRIDE:** Information Disclosure
 - **Severity:** medium
 - **Rule:** `TS-I-003`
-- **NCSC principle:** Reduce the impact of compromise
+- **NCSC principle:** Reducing the impact of compromise
 
 Confidential data is sent from Fulfilment worker to the third party Email provider. A breach on their side becomes your data breach.
 
@@ -239,7 +238,7 @@ Confidential data is sent from Fulfilment worker to the third party Email provid
 - **STRIDE:** Information Disclosure
 - **Severity:** medium
 - **Rule:** `TS-I-004`
-- **NCSC principle:** Reduce the impact of compromise
+- **NCSC principle:** Reducing the impact of compromise
 - **MITRE ATT&CK:** [T1552](https://attack.mitre.org/techniques/T1552/)
 
 Bastion host does not use a secret manager, so credentials tend to end up in code, config files or environment dumps.
@@ -255,8 +254,7 @@ Bastion host does not use a secret manager, so credentials tend to end up in cod
 - **STRIDE:** Repudiation
 - **Severity:** low
 - **Rule:** `TS-R-002`
-- **NCSC principle:** Make compromise detection easier
-- **MITRE ATT&CK:** [T1070](https://attack.mitre.org/techniques/T1070/)
+- **NCSC principle:** Making compromise detection easier
 
 Fulfilment worker does not record security-relevant events (logins, permission changes, admin actions), which weakens investigations.
 
@@ -271,8 +269,7 @@ Fulfilment worker does not record security-relevant events (logins, permission c
 - **STRIDE:** Repudiation
 - **Severity:** low
 - **Rule:** `TS-R-002`
-- **NCSC principle:** Make compromise detection easier
-- **MITRE ATT&CK:** [T1070](https://attack.mitre.org/techniques/T1070/)
+- **NCSC principle:** Making compromise detection easier
 
 Storefront (ECS) does not record security-relevant events (logins, permission changes, admin actions), which weakens investigations.
 
@@ -287,7 +284,7 @@ Storefront (ECS) does not record security-relevant events (logins, permission ch
 - **STRIDE:** Repudiation
 - **Severity:** low
 - **Rule:** `TS-R-003`
-- **NCSC principle:** Make compromise detection easier
+- **NCSC principle:** Making compromise detection easier
 
 Shopper sends confidential data to Storefront (ECS) without being identified, so actions cannot be reliably attributed to a person.
 
@@ -302,7 +299,7 @@ Shopper sends confidential data to Storefront (ECS) without being identified, so
 - **STRIDE:** Denial of Service
 - **Severity:** low
 - **Rule:** `TS-D-003`
-- **NCSC principle:** Make disruption difficult
+- **NCSC principle:** Making disruption difficult
 
 A malformed message on Order events (SQS) could be retried forever and block consumers (a 'poison message').
 
@@ -316,7 +313,7 @@ A malformed message on Order events (SQS) could be retried forever and block con
 - **STRIDE:** Denial of Service
 - **Severity:** low
 - **Rule:** `TS-D-004`
-- **NCSC principle:** Make disruption difficult
+- **NCSC principle:** Making disruption difficult
 
 The system depends on Payment provider, which you do not control. If it is slow or down, the features that rely on it fail too.
 

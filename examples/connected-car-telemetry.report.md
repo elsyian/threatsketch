@@ -89,7 +89,7 @@ flowchart LR
 - **STRIDE:** Spoofing
 - **Severity:** critical
 - **Rule:** `TS-S-002`
-- **NCSC principle:** Make compromise difficult
+- **NCSC principle:** Making compromise difficult
 - **MITRE ATT&CK:** [T1530](https://attack.mitre.org/techniques/T1530/)
 
 Vehicle telematics unit connects to Firmware bucket (OTA) without authenticating. Any process that can reach Firmware bucket (OTA) can read or change its data.
@@ -105,7 +105,7 @@ Vehicle telematics unit connects to Firmware bucket (OTA) without authenticating
 - **STRIDE:** Spoofing
 - **Severity:** high
 - **Rule:** `TS-S-004`
-- **NCSC principle:** Reduce the impact of compromise
+- **NCSC principle:** Reducing the impact of compromise
 
 Vehicle telematics unit has no unique per-device identity. Credentials pulled from one unit could be used to impersonate the whole fleet.
 
@@ -120,7 +120,7 @@ Vehicle telematics unit has no unique per-device identity. Credentials pulled fr
 - **STRIDE:** Information Disclosure
 - **Severity:** high
 - **Rule:** `TS-I-001`
-- **NCSC principle:** Make compromise difficult
+- **NCSC principle:** Making compromise difficult
 - **MITRE ATT&CK:** [T1040](https://attack.mitre.org/techniques/T1040/), [T1557](https://attack.mitre.org/techniques/T1557/)
 
 Internal data leaves one trust zone for another (Workshop engineer -> Vehicle telematics unit) over Telnet without encryption and can be read in transit.
@@ -136,7 +136,7 @@ Internal data leaves one trust zone for another (Workshop engineer -> Vehicle te
 - **STRIDE:** Information Disclosure
 - **Severity:** high
 - **Rule:** `TS-I-002`
-- **NCSC principle:** Reduce the impact of compromise
+- **NCSC principle:** Reducing the impact of compromise
 - **MITRE ATT&CK:** [T1530](https://attack.mitre.org/techniques/T1530/)
 
 Raw telemetry archive does not encrypt stored data, so leaked snapshots, backups or disks expose everything in it.
@@ -152,7 +152,7 @@ Raw telemetry archive does not encrypt stored data, so leaked snapshots, backups
 - **STRIDE:** Information Disclosure
 - **Severity:** high
 - **Rule:** `TS-I-003`
-- **NCSC principle:** Reduce the impact of compromise
+- **NCSC principle:** Reducing the impact of compromise
 
 Restricted data is sent from Telemetry ingest service to the third party Insurance partner. A breach on their side becomes your data breach.
 
@@ -167,7 +167,7 @@ Restricted data is sent from Telemetry ingest service to the third party Insuran
 - **STRIDE:** Elevation of Privilege
 - **Severity:** high
 - **Rule:** `TS-E-001`
-- **NCSC principle:** Reduce the impact of compromise
+- **NCSC principle:** Reducing the impact of compromise
 - **MITRE ATT&CK:** [T1190](https://attack.mitre.org/techniques/T1190/)
 
 Vehicle telematics unit talks straight to Firmware bucket (OTA) from another trust zone, skipping the application layer and its authorisation checks.
@@ -183,7 +183,7 @@ Vehicle telematics unit talks straight to Firmware bucket (OTA) from another tru
 - **STRIDE:** Elevation of Privilege
 - **Severity:** high
 - **Rule:** `TS-E-002`
-- **NCSC principle:** Make compromise difficult
+- **NCSC principle:** Making compromise difficult
 - **MITRE ATT&CK:** [T1021](https://attack.mitre.org/techniques/T1021/), [T1078](https://attack.mitre.org/techniques/T1078/)
 
 Workshop engineer reaches Vehicle telematics unit over Telnet, an administrative protocol, from another trust zone. Stolen admin credentials would give direct control.
@@ -199,7 +199,7 @@ Workshop engineer reaches Vehicle telematics unit over Telnet, an administrative
 - **STRIDE:** Spoofing
 - **Severity:** medium
 - **Rule:** `TS-S-003`
-- **NCSC principle:** Make compromise difficult
+- **NCSC principle:** Making compromise difficult
 - **MITRE ATT&CK:** [T1110](https://attack.mitre.org/techniques/T1110/), [T1078](https://attack.mitre.org/techniques/T1078/)
 
 People sign in to Support console without MFA, so a phished or reused password is enough to take over an account.
@@ -215,8 +215,7 @@ People sign in to Support console without MFA, so a phished or reused password i
 - **STRIDE:** Repudiation
 - **Severity:** medium
 - **Rule:** `TS-R-001`
-- **NCSC principle:** Make compromise detection easier
-- **MITRE ATT&CK:** [T1070](https://attack.mitre.org/techniques/T1070/)
+- **NCSC principle:** Making compromise detection easier
 
 Access to Raw telemetry archive is not audit-logged, so it would be hard to prove who read or changed data after an incident.
 
@@ -231,8 +230,7 @@ Access to Raw telemetry archive is not audit-logged, so it would be hard to prov
 - **STRIDE:** Repudiation
 - **Severity:** medium
 - **Rule:** `TS-R-001`
-- **NCSC principle:** Make compromise detection easier
-- **MITRE ATT&CK:** [T1070](https://attack.mitre.org/techniques/T1070/)
+- **NCSC principle:** Making compromise detection easier
 
 Access to Telemetry DB (time-series) is not audit-logged, so it would be hard to prove who read or changed data after an incident.
 
@@ -247,7 +245,7 @@ Access to Telemetry DB (time-series) is not audit-logged, so it would be hard to
 - **STRIDE:** Elevation of Privilege
 - **Severity:** medium
 - **Rule:** `TS-E-003`
-- **NCSC principle:** Reduce the impact of compromise
+- **NCSC principle:** Reducing the impact of compromise
 - **MITRE ATT&CK:** [T1078](https://attack.mitre.org/techniques/T1078/)
 
 Telemetry ingest service does not declare least-privilege permissions, so a compromise of it probably gives an attacker more access than the service ever uses.
@@ -263,8 +261,7 @@ Telemetry ingest service does not declare least-privilege permissions, so a comp
 - **STRIDE:** Repudiation
 - **Severity:** low
 - **Rule:** `TS-R-002`
-- **NCSC principle:** Make compromise detection easier
-- **MITRE ATT&CK:** [T1070](https://attack.mitre.org/techniques/T1070/)
+- **NCSC principle:** Making compromise detection easier
 
 Telemetry ingest service does not record security-relevant events (logins, permission changes, admin actions), which weakens investigations.
 
@@ -279,7 +276,7 @@ Telemetry ingest service does not record security-relevant events (logins, permi
 - **STRIDE:** Denial of Service
 - **Severity:** low
 - **Rule:** `TS-D-004`
-- **NCSC principle:** Make disruption difficult
+- **NCSC principle:** Making disruption difficult
 
 The system depends on Insurance partner, which you do not control. If it is slow or down, the features that rely on it fail too.
 
@@ -294,7 +291,7 @@ The system depends on Insurance partner, which you do not control. If it is slow
 - **STRIDE:** Denial of Service
 - **Severity:** low
 - **Rule:** `TS-D-004`
-- **NCSC principle:** Make disruption difficult
+- **NCSC principle:** Making disruption difficult
 
 The system depends on Maps provider, which you do not control. If it is slow or down, the features that rely on it fail too.
 

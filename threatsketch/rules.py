@@ -5,8 +5,12 @@ Each rule says *what it applies to* (a component or a flow), *when* it fires
 and what to tell the reader. Adding a rule should never need new code unless
 it needs a new kind of condition.
 
-``ncsc`` names the NCSC secure design principle category the mitigations
-support; ``attack`` lists related MITRE ATT&CK technique IDs where one fits.
+``ncsc`` names the NCSC cyber security design principle category the
+mitigations support; ``attack`` lists MITRE ATT&CK techniques an attacker
+would plausibly use against the weakness. Rules about missing *detection*
+(audit logging) deliberately have no technique: a logging gap is not itself
+an attacker behaviour, and mapping it to e.g. T1070 (Indicator Removal)
+would be misleading.
 """
 
 from __future__ import annotations
@@ -27,12 +31,13 @@ STRIDE: tuple[str, ...] = (
 # Ordered from least to most severe.
 SEVERITIES: tuple[str, ...] = ("low", "medium", "high", "critical")
 
-# NCSC secure design principle categories.
+# NCSC cyber security design principle categories, worded as the NCSC publishes them:
+# https://www.ncsc.gov.uk/collection/cyber-security-design-principles
 ESTABLISH_CONTEXT = "Establish the context"
-COMPROMISE_DIFFICULT = "Make compromise difficult"
-DISRUPTION_DIFFICULT = "Make disruption difficult"
-DETECTION_EASIER = "Make compromise detection easier"
-REDUCE_IMPACT = "Reduce the impact of compromise"
+COMPROMISE_DIFFICULT = "Making compromise difficult"
+DISRUPTION_DIFFICULT = "Making disruption difficult"
+DETECTION_EASIER = "Making compromise detection easier"
+REDUCE_IMPACT = "Reducing the impact of compromise"
 
 DATA_STORES = ["database", "storage"]
 SERVICES = ["web_app", "api", "service"]
@@ -219,7 +224,6 @@ RULES: tuple[Rule, ...] = (
             "Alert on unusual bulk reads or access outside normal service identities.",
         ),
         ncsc=DETECTION_EASIER,
-        attack=("T1070",),
     ),
     Rule(
         id="TS-R-002",
@@ -235,7 +239,6 @@ RULES: tuple[Rule, ...] = (
             "Forward logs to a SIEM and keep them beyond the attacker's reach.",
         ),
         ncsc=DETECTION_EASIER,
-        attack=("T1070",),
     ),
     Rule(
         id="TS-R-003",

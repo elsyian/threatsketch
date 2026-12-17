@@ -108,6 +108,50 @@ class EngineTests(unittest.TestCase):
         raw["flows"].append({"from": "web", "to": "q", "protocol": "AMQP", "encrypted": True})
         self.assertEqual(rule_ids(raw), ["TS-D-003", "TS-T-004"])
 
+    def test_admin_protocol_matches_protocol_words(self) -> None:
+        raw = base_model()
+        raw["flows"].append(
+            {
+                "from": "user",
+                "to": "web",
+                "protocol": "RDP over VPN",
+                "authenticated": True,
+                "encrypted": True,
+            }
+        )
+        raw["flows"].append(
+            {"from": "user", "to": "web", "protocol": "SSH/22", "authenticated": True, "encrypted": True}
+        )
+        threats = analyse(model_from_dict(raw)).threats
+        self.assertEqual([t.rule.id for t in threats], ["TS-E-002", "TS-E-002"])
+
+    def test_protocol_substrings_do_not_match(self) -> None:
+        raw = base_model()
+        raw["flows"].append(
+            {"from": "user", "to": "web", "protocol": "SSHFS-like", "authenticated": True, "encrypted": True}
+        )
+        self.assertEqual(rule_ids(raw), [])
+
+    def test_stale_accepted_risks(self) -> None:
+        raw = base_model()
+        raw["accepted_risks"] = [{"rule": "TS-D-001", "target": "web", "reason": "CDN rate limits"}]
+        analysis = analyse(model_from_dict(raw))  # web already has rate_limiting
+        self.assertEqual([(a.rule, a.target) for a in analysis.stale_accepted_risks], [("TS-D-001", "web")])
+        shop = analyse(load_model(EXAMPLES / "ecommerce-aws.yaml"))
+        self.assertEqual(shop.stale_accepted_risks, [])
+
+    def test_ncsc_categories_use_published_wording(self) -> None:
+        published = {
+            "Establish the context",
+            "Making compromise difficult",
+            "Making disruption difficult",
+            "Making compromise detection easier",
+            "Reducing the impact of compromise",
+        }
+        for rule in RULES:
+            with self.subTest(rule=rule.id):
+                self.assertIn(rule.ncsc, published)
+
     def test_threats_sorted_and_numbered(self) -> None:
         analysis = analyse(load_model(EXAMPLES / "ecommerce-aws.yaml"))
         ids = [t.id for t in analysis.threats]

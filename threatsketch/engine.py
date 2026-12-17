@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from .model import CLASSIFICATIONS, Component, Flow, SystemModel
+from .model import CLASSIFICATIONS, AcceptedRisk, Component, Flow, SystemModel
 from .rules import RULES, SEVERITIES, STRIDE, Rule, escalate
 
 
@@ -46,6 +47,16 @@ class Analysis:
     def accepted_threats(self) -> list[Threat]:
         return [t for t in self.threats if t.accepted]
 
+    @property
+    def stale_accepted_risks(self) -> list[AcceptedRisk]:
+        """Accepted risks that no longer match any threat (e.g. the control was added).
+
+        Leaving them in the model is harmless today but would silently hide the threat
+        if the design regressed later, so the CLI warns about them.
+        """
+        found = {(t.rule.id, t.target) for t in self.threats}
+        return [a for a in self.model.accepted_risks if (a.rule, a.target) not in found]
+
     def counts(self) -> dict[str, dict[str, int]]:
         """Open threat counts as ``{category: {severity: n}}``."""
         table = {category: {severity: 0 for severity in SEVERITIES} for category in STRIDE}
@@ -62,6 +73,11 @@ class Analysis:
 # Each condition receives (model, subject, expected) and returns True if it holds.
 
 Condition = Callable[[SystemModel, Any, Any], bool]
+
+
+def _protocol_tokens(protocol: str) -> set[str]:
+    """Split a protocol label into lower-case words: "SSH/22" -> {"ssh", "22"}."""
+    return set(re.split(r"[^a-z0-9]+", protocol.lower())) - {""}
 
 
 def _component_type(model: SystemModel, component_id: str) -> str:
@@ -82,7 +98,7 @@ FLOW_CONDITIONS: dict[str, Condition] = {
     "encrypted": lambda m, f, v: f.encrypted is v,
     "crosses_boundary": lambda m, f, v: m.crosses_boundary(f) is v,
     "min_data": lambda m, f, v: CLASSIFICATIONS.index(f.data) >= CLASSIFICATIONS.index(v),
-    "protocol": lambda m, f, v: f.protocol.lower() in {p.lower() for p in v},
+    "protocol": lambda m, f, v: bool(_protocol_tokens(f.protocol) & {p.lower() for p in v}),
 }
 
 
