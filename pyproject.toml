@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "threatsketch"
+version = "0.1.0"
+description = "Threat models written as code: STRIDE threats, Mermaid diagrams and Markdown reports from a YAML system description."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Benjamin Norris" }]
+requires-python = ">=3.9"
+dependencies = ["PyYAML>=5.4"]
+keywords = ["threat-modelling", "stride", "security", "mermaid", "mitre-attack"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Environment :: Console",
+]
+
+[project.scripts]
+threatsketch = "threatsketch.cli:main"
+
+[tool.setuptools]
+packages = ["threatsketch"]
