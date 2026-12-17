@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest a new rule, output format or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the design or threat you could not express or detect today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: For a new rule, include the STRIDE category, the conditions it should fire on, and suggested mitigations.
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Relevant standards or guidance (e.g. MITRE ATT&CK technique, NCSC guidance, OWASP).
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

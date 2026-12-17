@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in threatsketch does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem.
+        **Security vulnerabilities should not be reported here** - please use
+        [private vulnerability reporting](https://github.com/elsyian/threatsketch/security/advisories/new) instead.
+        Please remove anything sensitive (real hostnames, internal system names) from models you paste.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you run, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: model
+    attributes:
+      label: Minimal model that reproduces it
+      description: The smallest YAML model that shows the problem.
+      render: yaml
+  - type: textarea
+    id: output
+    attributes:
+      label: Command and output
+      description: The exact command and the full output, including any traceback.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: threatsketch version
+      description: Output of `threatsketch --version`
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Python version and operating system
+      placeholder: Python 3.12, Ubuntu 24.04
