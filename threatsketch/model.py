@@ -52,7 +52,11 @@ CONTROLS: dict[str, str] = {
     "waf": "A web application firewall filters common attack traffic.",
 }
 
-ID_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+# Ids end up in Mermaid node names, Markdown and HTML, so they are deliberately restrictive.
+ID_PATTERN = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+ID_RULE = "must start with a letter and use only letters, digits and _"
+FLOW_ID_PATTERN = re.compile(r"[A-Za-z][A-Za-z0-9_.-]*")
+FLOW_ID_RULE = "must start with a letter and use only letters, digits, '_', '.' and '-'"
 TOP_LEVEL_KEYS = {"name", "description", "components", "boundaries", "flows", "accepted_risks"}
 
 
@@ -128,8 +132,15 @@ class SystemModel:
 
 
 def _suggest(value: object, options: Iterable[str]) -> str:
-    match = difflib.get_close_matches(str(value), list(options), n=1)
+    if not isinstance(value, str):
+        return ""
+    match = difflib.get_close_matches(value, list(options), n=1)
     return f" (did you mean '{match[0]}'?)" if match else ""
+
+
+def _one_line(text: str) -> str:
+    """Collapse runs of whitespace (including newlines) into single spaces."""
+    return " ".join(text.split())
 
 
 class _Parser:
@@ -151,12 +162,13 @@ class _Parser:
 
         for key in self.raw:
             if key not in TOP_LEVEL_KEYS:
-                self.error("model", f"unknown key '{key}'{_suggest(key, TOP_LEVEL_KEYS)}")
+                self.error("model", f"unknown key {key!r}{_suggest(key, TOP_LEVEL_KEYS)}")
 
-        name = self.raw.get("name")
-        if not isinstance(name, str) or not name.strip():
+        name = self._text(self.raw, "name", "model", default="", single_line=True)
+        if not name:
             self.error("name", "a non-empty model name is required")
             name = "Unnamed model"
+        description = self._text(self.raw, "description", "model", default="").strip()
 
         components = self._components(self.raw.get("components"))
         boundaries = self._boundaries(self.raw.get("boundaries", []))
@@ -166,8 +178,8 @@ class _Parser:
         if self.errors:
             raise ModelError(self.errors)
         return SystemModel(
-            name=name.strip(),
-            description=str(self.raw.get("description", "") or "").strip(),
+            name=name,
+            description=description,
             components=components,
             boundaries=boundaries,
             flows=flows,
@@ -193,11 +205,32 @@ class _Parser:
             return default
         return value
 
+    def _text(
+        self, item: Mapping[str, Any], key: str, where: str, default: str, single_line: bool = False
+    ) -> str:
+        """Read an optional free-text field. Numbers are accepted and converted; other types are errors."""
+        value = item.get(key)
+        if value is None:
+            return default
+        if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+            location = key if where == "model" else f"{where}.{key}"
+            self.error(location, f"must be text, got {type(value).__name__}")
+            return default
+        text = str(value)
+        return _one_line(text) or default if single_line else text
+
     def _check_ref(self, ref: Any, where: str) -> bool:
-        if ref not in self.declared:
-            self.error(where, f"unknown component '{ref}'{_suggest(ref, self.declared)}")
+        if not isinstance(ref, str) or ref not in self.declared:
+            self.error(where, f"unknown component {ref!r}{_suggest(ref, self.declared)}")
             return False
         return True
+
+    def _id(self, item: Mapping[str, Any], where: str, pattern: re.Pattern[str], rule: str) -> str | None:
+        value = item.get("id")
+        if not isinstance(value, str) or not pattern.fullmatch(value):
+            self.error(f"{where}.id", rule)
+            return None
+        return value
 
     # -- sections ----------------------------------------------------------
 
@@ -208,17 +241,16 @@ class _Parser:
             if not isinstance(item, Mapping):
                 self.error(where, "each component must be a mapping")
                 continue
-            cid = item.get("id")
-            if not isinstance(cid, str) or not ID_PATTERN.match(cid):
-                self.error(f"{where}.id", "must start with a letter and use only letters, digits and _")
+            cid = self._id(item, where, ID_PATTERN, ID_RULE)
+            if cid is None:
                 continue
             where = f"components[{cid}]"
-            if cid in components:
+            if cid in self.declared:
                 self.error(where, "duplicate component id")
                 continue
             self.declared[cid] = None
             ctype = item.get("type")
-            if ctype not in COMPONENT_TYPES:
+            if not isinstance(ctype, str) or ctype not in COMPONENT_TYPES:
                 self.error(
                     f"{where}.type",
                     f"unknown type {ctype!r}{_suggest(ctype, COMPONENT_TYPES)}; "
@@ -227,7 +259,7 @@ class _Parser:
                 continue
             controls = set()
             for control in self._list(item.get("controls", []), f"{where}.controls", required=False):
-                if control not in CONTROLS:
+                if not isinstance(control, str) or control not in CONTROLS:
                     self.error(
                         f"{where}.controls", f"unknown control {control!r}{_suggest(control, CONTROLS)}"
                     )
@@ -235,11 +267,11 @@ class _Parser:
                     controls.add(control)
             components[cid] = Component(
                 id=cid,
-                name=str(item.get("name", cid)),
+                name=self._text(item, "name", where, default=cid, single_line=True),
                 type=ctype,
                 public=self._bool(item, "public", where, False),
                 controls=frozenset(controls),
-                description=str(item.get("description", "") or ""),
+                description=self._text(item, "description", where, default=""),
             )
         return components
 
@@ -251,9 +283,8 @@ class _Parser:
             if not isinstance(item, Mapping):
                 self.error(where, "each boundary must be a mapping")
                 continue
-            bid = item.get("id")
-            if not isinstance(bid, str) or not ID_PATTERN.match(bid):
-                self.error(f"{where}.id", "must start with a letter and use only letters, digits and _")
+            bid = self._id(item, where, ID_PATTERN, ID_RULE)
+            if bid is None:
                 continue
             where = f"boundaries[{bid}]"
             if bid in boundaries:
@@ -268,11 +299,16 @@ class _Parser:
                     continue
                 owner[ref] = bid
                 members.append(ref)
-            boundaries[bid] = Boundary(id=bid, name=str(item.get("name", bid)), components=tuple(members))
+            boundaries[bid] = Boundary(
+                id=bid,
+                name=self._text(item, "name", where, default=bid, single_line=True),
+                components=tuple(members),
+            )
         return boundaries
 
     def _flows(self, raw: Any) -> list[Flow]:
         flows: list[Flow] = []
+        explicit: set[str] = set()
         seen: dict[str, int] = {}
         for i, item in enumerate(self._list(raw, "flows", required=True)):
             where = f"flows[{i}]"
@@ -286,7 +322,7 @@ class _Parser:
                 self.error(where, "a flow cannot start and end at the same component")
                 ok = False
             data = item.get("data", "internal")
-            if data not in CLASSIFICATIONS:
+            if not isinstance(data, str) or data not in CLASSIFICATIONS:
                 self.error(
                     f"{where}.data",
                     f"unknown classification {data!r}{_suggest(data, CLASSIFICATIONS)}; "
@@ -296,22 +332,37 @@ class _Parser:
             # Assume the worst: a flow is unauthenticated and unencrypted unless stated.
             authenticated = self._bool(item, "authenticated", where, False)
             encrypted = self._bool(item, "encrypted", where, False)
+            protocol = self._text(item, "protocol", where, default="unspecified", single_line=True)
+            description = self._text(item, "description", where, default="")
+
+            fid: str
+            if "id" in item:
+                given = self._id(item, where, FLOW_ID_PATTERN, FLOW_ID_RULE)
+                if given is None:
+                    continue
+                if given in explicit:
+                    self.error(f"{where}.id", f"duplicate flow id '{given}'")
+                    continue
+                explicit.add(given)
+                fid = given
+            else:
+                # Generated ids contain '->', which explicit ids cannot, so the two never clash.
+                fid = f"{source}->{target}"
+                seen[fid] = seen.get(fid, 0) + 1
+                if seen[fid] > 1:
+                    fid = f"{fid}#{seen[fid]}"
             if not ok:
                 continue
-            fid = item.get("id") or f"{source}->{target}"
-            seen[fid] = seen.get(fid, 0) + 1
-            if seen[fid] > 1:
-                fid = f"{fid}#{seen[fid]}"
             flows.append(
                 Flow(
-                    id=str(fid),
+                    id=fid,
                     source=str(source),
                     target=str(target),
-                    protocol=str(item.get("protocol", "unspecified")),
+                    protocol=protocol,
                     data=data,
                     authenticated=authenticated,
                     encrypted=encrypted,
-                    description=str(item.get("description", "") or ""),
+                    description=description,
                 )
             )
         return flows
@@ -322,32 +373,81 @@ class _Parser:
         # Imported here to avoid a circular import (rules -> model).
         from .rules import RULES_BY_ID
 
-        targets = set(components) | {f.id for f in flows}
+        kinds = {cid: "component" for cid in components} | {f.id: "flow" for f in flows}
         accepted: list[AcceptedRisk] = []
+        seen: set[tuple[str, str]] = set()
         for i, item in enumerate(self._list(raw, "accepted_risks", required=False)):
             where = f"accepted_risks[{i}]"
             if not isinstance(item, Mapping):
                 self.error(where, "each accepted risk must be a mapping")
                 continue
             rule, target, reason = item.get("rule"), item.get("target"), item.get("reason")
-            if rule not in RULES_BY_ID:
+            if not isinstance(rule, str) or rule not in RULES_BY_ID:
                 self.error(f"{where}.rule", f"unknown rule {rule!r}{_suggest(rule, RULES_BY_ID)}")
                 continue
-            if target not in targets:
+            if not isinstance(target, str) or target not in kinds:
                 self.error(
-                    f"{where}.target", f"unknown component or flow {target!r}{_suggest(target, targets)}"
+                    f"{where}.target", f"unknown component or flow {target!r}{_suggest(target, kinds)}"
                 )
+                continue
+            applies_to = RULES_BY_ID[rule].applies_to
+            if kinds[target] != applies_to:
+                # Otherwise the acceptance could never match a threat and would silently do nothing.
+                self.error(
+                    f"{where}.target",
+                    f"rule {rule} applies to a {applies_to}, but '{target}' is a {kinds[target]}",
+                )
+                continue
+            if (rule, target) in seen:
+                self.error(where, f"{rule} on '{target}' is already accepted")
                 continue
             if not isinstance(reason, str) or not reason.strip():
                 self.error(f"{where}.reason", "say why the risk is accepted - future you will thank you")
                 continue
-            accepted.append(AcceptedRisk(rule=rule, target=target, reason=reason.strip()))
+            seen.add((rule, target))
+            accepted.append(AcceptedRisk(rule=rule, target=target, reason=_one_line(reason)))
         return accepted
+
+
+class _StrictLoader(yaml.SafeLoader):
+    """``yaml.SafeLoader`` that rejects duplicate mapping keys.
+
+    PyYAML silently keeps the *last* value for a repeated key, so a model containing
+    ``encrypted: true`` and later ``encrypted: false`` would be analysed with whichever
+    came last and nobody would notice. In a security model that is worth an error.
+    """
+
+
+def _construct_mapping(loader: yaml.SafeLoader, node: yaml.MappingNode) -> dict[Any, Any]:
+    keys: set[Any] = set()
+    for key_node, _value_node in node.value:
+        key = loader.construct_object(key_node, deep=True)
+        try:
+            duplicate = key in keys
+        except TypeError:  # unhashable key; let the base constructor report it
+            continue
+        if duplicate:
+            raise yaml.constructor.ConstructorError(
+                "while constructing a mapping",
+                node.start_mark,
+                f"found duplicate key {key!r}",
+                key_node.start_mark,
+            )
+        keys.add(key)
+    return loader.construct_mapping(node, deep=True)
+
+
+_StrictLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_mapping)
 
 
 def model_from_dict(raw: Any) -> SystemModel:
     """Build a validated model from already-parsed data."""
     return _Parser(raw).parse()
+
+
+def parse_yaml(text: str) -> Any:
+    """Parse YAML safely (no arbitrary object construction) and reject duplicate keys."""
+    return yaml.load(text, Loader=_StrictLoader)  # noqa: S506 - _StrictLoader is a SafeLoader subclass
 
 
 def load_model(path: str | Path) -> SystemModel:
@@ -356,9 +456,11 @@ def load_model(path: str | Path) -> SystemModel:
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
-        raise ModelError([f"{path}: cannot read file ({exc.strerror})"]) from exc
+        raise ModelError([f"{path}: cannot read file ({exc.strerror or exc})"]) from exc
+    except UnicodeDecodeError as exc:
+        raise ModelError([f"{path}: file is not valid UTF-8 ({exc.reason})"]) from exc
     try:
-        raw = yaml.safe_load(text)
+        raw = parse_yaml(text)
     except yaml.YAMLError as exc:
         raise ModelError([f"{path}: invalid YAML - {exc}"]) from exc
     return model_from_dict(raw)
