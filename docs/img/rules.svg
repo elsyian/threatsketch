@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="909" height="574" viewBox="0 0 909 574" role="img" aria-label="threatsketch rules">
+<style>text{font-family:ui-monospace,'Cascadia Mono','SFMono-Regular',Menlo,Consolas,monospace;font-size:14px;white-space:pre}</style>
+<rect width="909" height="574" rx="10" fill="#1e1e2e"/>
+<path d="M0 10a10 10 0 0 1 10-10h889a10 10 0 0 1 10 10v24H0z" fill="#181825"/>
+<circle cx="18" cy="17.0" r="6" fill="#f38ba8"/>
+<circle cx="38" cy="17.0" r="6" fill="#f9e2af"/>
+<circle cx="58" cy="17.0" r="6" fill="#a6e3a1"/>
+<text x="454.5" y="22.0" fill="#6c7086" text-anchor="middle">threatsketch rules</text>
+<text x="18" y="52" xml:space="preserve"><tspan fill="#a6e3a1">$</tspan><tspan fill="#cdd6f4"> threatsketch rules</tspan></text>
+<text x="18" y="71" xml:space="preserve"><tspan fill="#cdd6f4">ID        SEVERITY  APPLIES TO TITLE                                                    ATT&amp;CK</tspan></text>
+<text x="18" y="90" xml:space="preserve"><tspan fill="#cdd6f4">TS-S-001  </tspan><tspan fill="#f07178">high     </tspan><tspan fill="#cdd6f4"> flow       Unauthenticated access to an API                         T1190</tspan></text>
+<text x="18" y="109" xml:space="preserve"><tspan fill="#cdd6f4">TS-S-002  </tspan><tspan fill="#f07178" font-weight="bold">critical </tspan><tspan fill="#cdd6f4"> flow       Unauthenticated connection to a data store               T1530</tspan></text>
+<text x="18" y="128" xml:space="preserve"><tspan fill="#cdd6f4">TS-S-003  </tspan><tspan fill="#f9e2af">medium   </tspan><tspan fill="#cdd6f4"> component  User-facing app without multi-factor authentication      T1110, T1078</tspan></text>
+<text x="18" y="147" xml:space="preserve"><tspan fill="#cdd6f4">TS-S-004  </tspan><tspan fill="#f07178">high     </tspan><tspan fill="#cdd6f4"> component  Devices share credentials or lack a unique identity      -</tspan></text>
+<text x="18" y="166" xml:space="preserve"><tspan fill="#cdd6f4">TS-T-001  </tspan><tspan fill="#f9e2af">medium   </tspan><tspan fill="#cdd6f4"> flow       Sensitive data in transit is not integrity-protected     T1565.002, T1557</tspan></text>
+<text x="18" y="185" xml:space="preserve"><tspan fill="#cdd6f4">TS-T-002  </tspan><tspan fill="#f07178">high     </tspan><tspan fill="#cdd6f4"> component  Untrusted input is not validated                         T1190</tspan></text>
+<text x="18" y="204" xml:space="preserve"><tspan fill="#cdd6f4">TS-T-003  </tspan><tspan fill="#f9e2af">medium   </tspan><tspan fill="#cdd6f4"> component  Public web app without a web application firewall        T1190</tspan></text>
+<text x="18" y="223" xml:space="preserve"><tspan fill="#cdd6f4">TS-T-004  </tspan><tspan fill="#f9e2af">medium   </tspan><tspan fill="#cdd6f4"> flow       Unauthenticated writes to a message queue                T1565</tspan></text>
+<text x="18" y="242" xml:space="preserve"><tspan fill="#cdd6f4">TS-T-005  </tspan><tspan fill="#f07178">high     </tspan><tspan fill="#cdd6f4"> component  Unsigned firmware or software updates                    T1195.002</tspan></text>
+<text x="18" y="261" xml:space="preserve"><tspan fill="#cdd6f4">TS-R-001  </tspan><tspan fill="#f9e2af">medium   </tspan><tspan fill="#cdd6f4"> component  Data store without audit logging                         -</tspan></text>
+<text x="18" y="280" xml:space="preserve"><tspan fill="#cdd6f4">TS-R-002  </tspan><tspan fill="#94e2d5">low      </tspan><tspan fill="#cdd6f4"> component  Service without audit logging                            -</tspan></text>
+<text x="18" y="299" xml:space="preserve"><tspan fill="#cdd6f4">TS-R-003  </tspan><tspan fill="#94e2d5">low      </tspan><tspan fill="#cdd6f4"> flow       Anonymous submission of sensitive data                   -</tspan></text>
+<text x="18" y="318" xml:space="preserve"><tspan fill="#cdd6f4">TS-I-001  </tspan><tspan fill="#f07178">high     </tspan><tspan fill="#cdd6f4"> flow       Unencrypted flow crosses a trust boundary                T1040, T1557</tspan></text>
+<text x="18" y="337" xml:space="preserve"><tspan fill="#cdd6f4">TS-I-002  </tspan><tspan fill="#f07178">high     </tspan><tspan fill="#cdd6f4"> component  Data at rest is not encrypted                            T1530</tspan></text>
+<text x="18" y="356" xml:space="preserve"><tspan fill="#cdd6f4">TS-I-003  </tspan><tspan fill="#f9e2af">medium   </tspan><tspan fill="#cdd6f4"> flow       Sensitive data shared with a third party                 -</tspan></text>
+<text x="18" y="375" xml:space="preserve"><tspan fill="#cdd6f4">TS-I-004  </tspan><tspan fill="#f9e2af">medium   </tspan><tspan fill="#cdd6f4"> component  Secrets are not centrally managed                        T1552</tspan></text>
+<text x="18" y="394" xml:space="preserve"><tspan fill="#cdd6f4">TS-D-001  </tspan><tspan fill="#f9e2af">medium   </tspan><tspan fill="#cdd6f4"> component  Public endpoint without rate limiting                    T1498, T1499</tspan></text>
+<text x="18" y="413" xml:space="preserve"><tspan fill="#cdd6f4">TS-D-002  </tspan><tspan fill="#f9e2af">medium   </tspan><tspan fill="#cdd6f4"> component  Data store without backups                               T1485, T1486</tspan></text>
+<text x="18" y="432" xml:space="preserve"><tspan fill="#cdd6f4">TS-D-003  </tspan><tspan fill="#94e2d5">low      </tspan><tspan fill="#cdd6f4"> component  Queue without dead-letter handling                       -</tspan></text>
+<text x="18" y="451" xml:space="preserve"><tspan fill="#cdd6f4">TS-D-004  </tspan><tspan fill="#94e2d5">low      </tspan><tspan fill="#cdd6f4"> component  Dependency on an external service                        -</tspan></text>
+<text x="18" y="470" xml:space="preserve"><tspan fill="#cdd6f4">TS-E-001  </tspan><tspan fill="#f07178">high     </tspan><tspan fill="#cdd6f4"> flow       Untrusted zone reaches a data store directly             T1190</tspan></text>
+<text x="18" y="489" xml:space="preserve"><tspan fill="#cdd6f4">TS-E-002  </tspan><tspan fill="#f07178">high     </tspan><tspan fill="#cdd6f4"> flow       Remote administration protocol crosses a trust boundary  T1021, T1078</tspan></text>
+<text x="18" y="508" xml:space="preserve"><tspan fill="#cdd6f4">TS-E-003  </tspan><tspan fill="#f9e2af">medium   </tspan><tspan fill="#cdd6f4"> component  Service runs with more privilege than it needs           T1078</tspan></text>
+<text x="18" y="527" xml:space="preserve"></text>
+<text x="18" y="546" xml:space="preserve"><tspan fill="#cdd6f4">23 rule(s)</tspan></text>
+</svg>

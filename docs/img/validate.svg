@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1472" height="175" viewBox="0 0 1472 175" role="img" aria-label="threatsketch validate">
+<style>text{font-family:ui-monospace,'Cascadia Mono','SFMono-Regular',Menlo,Consolas,monospace;font-size:14px;white-space:pre}</style>
+<rect width="1472" height="175" rx="10" fill="#1e1e2e"/>
+<path d="M0 10a10 10 0 0 1 10-10h1452a10 10 0 0 1 10 10v24H0z" fill="#181825"/>
+<circle cx="18" cy="17.0" r="6" fill="#f38ba8"/>
+<circle cx="38" cy="17.0" r="6" fill="#f9e2af"/>
+<circle cx="58" cy="17.0" r="6" fill="#a6e3a1"/>
+<text x="736.0" y="22.0" fill="#6c7086" text-anchor="middle">threatsketch validate</text>
+<text x="18" y="52" xml:space="preserve"><tspan fill="#a6e3a1">$</tspan><tspan fill="#cdd6f4"> threatsketch validate broken.yaml</tspan></text>
+<text x="18" y="71" xml:space="preserve"><tspan fill="#f07178">broken.yaml: 4 problem(s) found</tspan></text>
+<text x="18" y="90" xml:space="preserve"><tspan fill="#cdd6f4">  - components[web].type: unknown type &#x27;webapp&#x27; (did you mean &#x27;web_app&#x27;?); expected one of: user, web_app, api, service, database, storage, queue, external_service, device</tspan></text>
+<text x="18" y="109" xml:space="preserve"><tspan fill="#cdd6f4">  - components[db].controls: unknown control &#x27;encryption&#x27; (did you mean &#x27;encryption_at_rest&#x27;?)</tspan></text>
+<text x="18" y="128" xml:space="preserve"><tspan fill="#cdd6f4">  - flows[0].to: unknown component &#x27;dbb&#x27; (did you mean &#x27;db&#x27;?)</tspan></text>
+<text x="18" y="147" xml:space="preserve"><tspan fill="#cdd6f4">  - flows[0].data: unknown classification &#x27;secret&#x27;; expected one of: public, internal, confidential, restricted</tspan></text>
+</svg>

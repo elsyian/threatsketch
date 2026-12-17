@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="817" height="118" viewBox="0 0 817 118" role="img" aria-label="threatsketch report">
+<style>text{font-family:ui-monospace,'Cascadia Mono','SFMono-Regular',Menlo,Consolas,monospace;font-size:14px;white-space:pre}</style>
+<rect width="817" height="118" rx="10" fill="#1e1e2e"/>
+<path d="M0 10a10 10 0 0 1 10-10h797a10 10 0 0 1 10 10v24H0z" fill="#181825"/>
+<circle cx="18" cy="17.0" r="6" fill="#f38ba8"/>
+<circle cx="38" cy="17.0" r="6" fill="#f9e2af"/>
+<circle cx="58" cy="17.0" r="6" fill="#a6e3a1"/>
+<text x="408.5" y="22.0" fill="#6c7086" text-anchor="middle">threatsketch report</text>
+<text x="18" y="52" xml:space="preserve"><tspan fill="#a6e3a1">$</tspan><tspan fill="#cdd6f4"> threatsketch report examples/ecommerce-aws.yaml --format html -o report.html --fail-on high</tspan></text>
+<text x="18" y="71" xml:space="preserve"><tspan fill="#cdd6f4">Wrote report.html: 16 open threats (</tspan><tspan fill="#f07178" font-weight="bold">1 critical</tspan><tspan fill="#cdd6f4">, </tspan><tspan fill="#f07178">5 high</tspan><tspan fill="#cdd6f4">, </tspan><tspan fill="#f9e2af">5 medium</tspan><tspan fill="#cdd6f4">, </tspan><tspan fill="#94e2d5">5 low</tspan><tspan fill="#cdd6f4">)</tspan></text>
+<text x="18" y="90" xml:space="preserve"><tspan fill="#f07178">Failing: 6 open threat(s) at or above &#x27;high&#x27;</tspan></text>
+</svg>

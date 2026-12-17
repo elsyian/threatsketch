@@ -1,40 +1,88 @@
 # threatsketch
 
-**Threat models written as code.** Describe your system in YAML, get STRIDE threats, a Mermaid data-flow diagram and a Markdown report back.
+**Threat models written as code.** Describe your system in YAML and get STRIDE threats, a Mermaid data-flow diagram and a Markdown, JSON or HTML report back.
 
 [![CI](https://github.com/elsyian/threatsketch/actions/workflows/ci.yml/badge.svg)](https://github.com/elsyian/threatsketch/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![type checked: mypy](https://img.shields.io/badge/type%20checked-mypy-blue)](https://mypy-lang.org/)
+![coverage ≥ 95%](https://img.shields.io/badge/coverage-%E2%89%A595%25-brightgreen)
+
+**[Live demo](https://elsyian.github.io/threatsketch/)** - HTML reports generated from the [example models](examples/) on every push · **[Read the write-up](docs/WRITEUP.md)** - "Threat modelling as code"
+
+![threatsketch report writing an HTML report and failing the build on high-severity threats](docs/img/report.svg)
+
+![threatsketch validate reporting four typos in one pass with did-you-mean suggestions](docs/img/validate.svg)
+
+## Contents
+
+- [Why I built this](#why-i-built-this)
+- [Features](#features)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Usage](#usage)
+- [Example output](#example-output)
+- [Using it in CI](#using-it-in-ci)
+- [How it works](#how-it-works)
+- [Limitations](#limitations)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [Releasing](#releasing)
+- [Security](#security)
+- [Licence](#licence)
 
 ## Why I built this
 
-I run threat-modelling workshops as part of my job as a cyber security consultant, and the same thing happens every time: we draw a great diagram on a whiteboard, find a load of sensible threats, and a month later the diagram is a photo nobody can find and the system has changed. I wanted something that lives in the repo next to the code, gets reviewed in pull requests like everything else, and does the boring first pass ("that flow crosses a trust boundary unencrypted") automatically so the workshop time goes on the interesting stuff. It is not a replacement for people thinking hard about a system - it is a starting point that keeps itself up to date.
+Threat models usually start life as a diagram on a whiteboard. The thinking that goes into them is valuable, but the artefact is not: a few weeks later the diagram is a photo nobody can find, the system has moved on, and nobody can tell which threats still apply. I wanted to see how far you could get by treating the model like any other source file - a small YAML description that lives next to the code, changes in the same pull requests, and gets a mechanical first pass ("that flow crosses a trust boundary unencrypted") every time it changes.
+
+What makes it interesting to build is that most of the obvious findings really are mechanical once the model is explicit: whether a flow crosses a boundary, whether it is encrypted, what data it carries, which controls a component claims. Encoding those checks as data keeps the rules readable and reviewable, and leaves the people involved free to spend their time on the threats that need judgement. It is not a replacement for thinking hard about a system - it is a starting point that keeps itself up to date.
 
 ## Features
 
 - **YAML system model** - components, trust boundaries, data flows (protocol, data classification, authenticated, encrypted) and the security controls each component has.
 - **STRIDE rule engine** - 23 built-in rules covering all six STRIDE categories. Rules are plain data, so adding one is usually a few lines.
-- **Useful context on every threat** - severity, a plain-English description, concrete mitigations, the related [NCSC secure design principle](https://www.ncsc.gov.uk/collection/cyber-security-design-principles) category and [MITRE ATT&CK](https://attack.mitre.org/) technique IDs where one fits.
-- **Mermaid diagrams** - trust boundaries become subgraphs, unencrypted flows are dashed, risky components and flows are highlighted red. GitHub renders it natively.
-- **Markdown and JSON reports** - a summary table by STRIDE category and severity, the diagram, and a linked threat list.
-- **Accepted risks** - record that you have consciously accepted a threat (with a reason) and it moves to its own section instead of nagging forever.
+- **Context on every threat** - severity, a plain-English description, concrete mitigations, the related [NCSC cyber security design principle](https://www.ncsc.gov.uk/collection/cyber-security-design-principles) category and [MITRE ATT&CK](https://attack.mitre.org/) technique IDs where one genuinely fits.
+- **Mermaid diagrams** - trust boundaries become subgraphs, unencrypted flows are dashed, risky components and flows are highlighted red. GitHub renders them natively.
+- **Markdown, JSON and HTML reports** - a summary by STRIDE category and severity, the diagram, and a linked threat list. The HTML report is a single self-contained page.
+- **Accepted risks** - record that a threat has been consciously accepted (with a reason) and it moves to its own section. Acceptances that no longer match anything are flagged so they cannot hide a later regression.
 - **CI-friendly** - `--fail-on high` exits non-zero so a pipeline can stop a design change that introduces a high-severity threat.
-- **Helpful validation** - every problem reported at once, with "did you mean" suggestions for typos.
+- **Strict, helpful validation** - every problem reported at once, "did you mean" suggestions for typos, duplicate YAML keys rejected, safe YAML loading.
+- **Safe output** - model text is escaped for Markdown, Mermaid and HTML, so a model edited in a pull request cannot inject links, scripts or diagram syntax into the reports.
 
-## Quick start
+## Install
+
+Requires Python 3.10+. The only runtime dependency is PyYAML.
+
+```bash
+pip install git+https://github.com/elsyian/threatsketch
+```
+
+Once the first release is published, it will be on PyPI as **`threatsketch-cli`** (the name `threatsketch` is taken there; the command and import package are still `threatsketch`):
+
+```bash
+pip install threatsketch-cli   # not published yet
+```
+
+For development:
 
 ```bash
 git clone https://github.com/elsyian/threatsketch.git
 cd threatsketch
-python -m pip install .
+python -m pip install -e .
+```
 
+## Quick start
+
+```bash
 threatsketch validate examples/ecommerce-aws.yaml
 threatsketch report examples/ecommerce-aws.yaml -o report.md
+threatsketch report examples/ecommerce-aws.yaml --format html -o report.html
 threatsketch diagram examples/ecommerce-aws.yaml --fenced
 threatsketch rules
 ```
 
-You can also run it without installing: `python -m threatsketch report examples/ecommerce-aws.yaml`.
+You can also run it from a checkout without installing: `python -m threatsketch report examples/ecommerce-aws.yaml`.
 
 ### A minimal model
 
@@ -86,14 +134,24 @@ Component types: `user`, `web_app`, `api`, `service`, `database`, `storage`, `qu
 
 Controls: `audit_logging`, `backups`, `dead_letter_queue`, `device_identity`, `encryption_at_rest`, `input_validation`, `least_privilege`, `mfa`, `rate_limiting`, `secret_management`, `signed_updates`, `waf`.
 
+Flows get an id of `source->target` (with `#2`, `#3`... for repeats) unless you give them an explicit `id`, which is what `accepted_risks` refers to.
+
+## Usage
+
+| Command | What it does |
+|---|---|
+| `threatsketch validate MODEL` | Check the model and report every problem at once. |
+| `threatsketch report MODEL [-f md\|json\|html] [-o FILE] [--fail-on SEVERITY]` | Analyse the model and write a report (Markdown by default, to stdout unless `-o` is given). |
+| `threatsketch diagram MODEL [--fenced] [--plain] [--direction LR\|TB\|RL\|BT] [-o FILE]` | Print the Mermaid data-flow diagram. `--plain` turns off risk highlighting. |
+| `threatsketch rules [--category PREFIX]` | List the built-in rules, optionally for one STRIDE category. |
+
+Exit codes: `0` success, `1` open threats at or above `--fail-on`, `2` invalid model, usage error or unwritable output.
+
+Status lines are coloured on a terminal; set `NO_COLOR=1` to turn that off. Report content is never coloured.
+
 ## Example output
 
-These come straight from `examples/ecommerce-aws.yaml` - the full generated reports are in [`examples/ecommerce-aws.report.md`](examples/ecommerce-aws.report.md) and [`examples/connected-car-telemetry.report.md`](examples/connected-car-telemetry.report.md).
-
-```text
-$ threatsketch report examples/ecommerce-aws.yaml -o examples/ecommerce-aws.report.md
-Wrote examples/ecommerce-aws.report.md: 16 open threats (1 critical, 5 high, 5 medium, 5 low)
-```
+These come straight from `examples/ecommerce-aws.yaml`. The full generated reports are in [`examples/ecommerce-aws.report.md`](examples/ecommerce-aws.report.md) and [`examples/connected-car-telemetry.report.md`](examples/connected-car-telemetry.report.md) (a test fails if they are out of date), and the HTML versions are on the [live demo](https://elsyian.github.io/threatsketch/).
 
 | STRIDE category | Critical | High | Medium | Low | Total |
 |---|---:|---:|---:|---:|---:|
@@ -149,7 +207,7 @@ One threat from the report:
 > - **STRIDE:** Information Disclosure
 > - **Severity:** critical
 > - **Rule:** `TS-I-001`
-> - **NCSC principle:** Make compromise difficult
+> - **NCSC principle:** Making compromise difficult
 > - **MITRE ATT&CK:** [T1040](https://attack.mitre.org/techniques/T1040/), [T1557](https://attack.mitre.org/techniques/T1557/)
 >
 > Restricted data leaves one trust zone for another (Bastion host -> Orders DB (RDS Postgres)) over PostgreSQL without encryption and can be read in transit.
@@ -159,28 +217,9 @@ One threat from the report:
 > - Encrypt the flow with TLS 1.2+ and verify certificates.
 > - If the protocol cannot do TLS, tunnel it (VPN/IPsec) across the boundary.
 
-Validation catches the usual typos in one go:
+The full rule list (`threatsketch rules`):
 
-```text
-$ threatsketch validate broken.yaml
-broken.yaml: 4 problem(s) found
-  - components[web].type: unknown type 'webapp' (did you mean 'web_app'?); expected one of: user, web_app, api, service, database, storage, queue, external_service, device
-  - components[db].controls: unknown control 'encryption' (did you mean 'encryption_at_rest'?)
-  - flows[0].to: unknown component 'dbb' (did you mean 'db'?)
-  - flows[0].data: unknown classification 'secret'; expected one of: public, internal, confidential, restricted
-```
-
-And the rule list (filtered):
-
-```text
-$ threatsketch rules --category elev
-ID        SEVERITY  APPLIES TO TITLE                                                    ATT&CK
-TS-E-001  high      flow       Untrusted zone reaches a data store directly             T1190
-TS-E-002  high      flow       Remote administration protocol crosses a trust boundary  T1021, T1078
-TS-E-003  medium    component  Service runs with more privilege than it needs           T1078
-
-3 rule(s)
-```
+![threatsketch rules listing all 23 STRIDE rules with severity and ATT&CK technique IDs](docs/img/rules.svg)
 
 ## Using it in CI
 
@@ -189,45 +228,72 @@ TS-E-003  medium    component  Service runs with more privilege than it needs   
 - run: threatsketch report docs/threat-model.yaml -o docs/threat-model.md --fail-on high
 ```
 
-Exit codes: `0` success, `1` open threats at or above `--fail-on`, `2` invalid model or usage error.
+The job fails when the model has an open threat at or above the threshold, and the stale-acceptance warning shows up in the log. The [write-up](docs/WRITEUP.md#using-it-in-ci) has a fuller workflow.
 
 ## How it works
 
 ```
-YAML --> model.py --> engine.py --> report.py / diagram.py
-         (validate)   (apply rules)  (Markdown, JSON, Mermaid)
+YAML --> model.py --> engine.py --> report.py / html_report.py / diagram.py
+         (validate)   (apply rules)  (Markdown, JSON, HTML, Mermaid)
 ```
 
-- **`model.py`** parses the YAML into small frozen dataclasses and validates it. It collects every error rather than stopping at the first, and uses `difflib` for the "did you mean" hints. Flows default to *unauthenticated and unencrypted* - a threat model should assume the worst until told otherwise.
+- **`model.py`** parses the YAML with a safe loader that also rejects duplicate keys, turns it into small frozen dataclasses and validates it. It collects every error rather than stopping at the first, and uses `difflib` for the "did you mean" hints. Flows default to *unauthenticated and unencrypted* - a threat model should assume the worst until told otherwise.
 - **`rules.py`** holds the rule set as data. Each rule says whether it applies to a component or a flow and lists conditions such as `{"crosses_boundary": True, "encrypted": False}` or `{"type": ["database", "storage"], "missing_control": "audit_logging"}`.
-- **`engine.py`** maps each condition name to a tiny predicate and fires a rule when all its conditions hold. Some flow rules escalate one severity level when the flow carries `restricted` data. Rule definitions are checked at import time (and in the tests), so a typo in a condition name fails loudly. Threats are sorted (open before accepted, worst first, then STRIDE order) and numbered so reports diff cleanly between runs.
-- **`diagram.py`** emits Mermaid `flowchart` source. Node IDs are prefixed (`c_`, `b_`) so component names like `end` cannot clash with Mermaid keywords.
-- **`report.py`** builds the Markdown and JSON. A test regenerates the example reports and fails if the committed copies are stale.
-
-The only dependency is PyYAML; everything else is the standard library.
+- **`engine.py`** maps each condition name to a small predicate and fires a rule when all its conditions hold. Some flow rules escalate one severity level when the flow carries `restricted` data. Rule definitions are checked at import time (and in the tests), so a typo in a condition name fails loudly. Threats are sorted (open before accepted, worst first, then STRIDE order) and numbered so reports diff cleanly between runs.
+- **`diagram.py`** emits Mermaid `flowchart` source. Node IDs are prefixed (`c_`, `b_`) so component names like `end` cannot clash with Mermaid keywords, and labels are escaped with Mermaid entity codes.
+- **`report.py`** and **`html_report.py`** build the Markdown, JSON and HTML. Model text is escaped for each format; the HTML page loads a pinned Mermaid version from jsDelivr under a Content-Security-Policy and falls back to showing the diagram source.
 
 ## Limitations
 
-- The rules only know what the model tells them. If you forget a flow or claim a control you do not really have, the report will be confidently wrong. It is a first pass, not a substitute for a workshop.
-- Rules are deliberately simple pattern matches on single components or flows. It does not reason about multi-hop attack paths (e.g. "internet -> web -> db" as one chain).
+- The rules only know what the model tells them. If you forget a flow or claim a control you do not really have, the report will be confidently wrong. It is a first pass, not a substitute for people reviewing the design.
+- Rules are deliberately simple pattern matches on single components or flows. There is no multi-hop attack-path reasoning (e.g. "internet -> web -> db" as one chain).
 - Severities are generic. They do not know your business impact or threat actors, so treat them as a starting point for discussion, not a risk rating.
-- The ATT&CK and NCSC mappings are my own judgement of the closest fit, not an official mapping.
+- The ATT&CK and NCSC mappings are my judgement of the closest fit, not an official mapping. Rules about missing logging have no ATT&CK technique on purpose.
 - Large models produce large Mermaid diagrams; GitHub's renderer starts to struggle somewhere past ~50 nodes.
+- The HTML report needs network access to jsDelivr to draw the diagram; offline it shows the Mermaid source.
 
-## Roadmap ideas
+## Roadmap
 
 - Custom rules loaded from a YAML file alongside the model.
 - Attack-path analysis across multiple hops using the flow graph.
 - A `diff` command that compares two versions of a model and reports new threats (handy in pull requests).
-- Export to OWASP Threat Dragon / SARIF so threats show up in GitHub code scanning.
+- Export to SARIF so threats show up in GitHub code scanning, and to OWASP Threat Dragon.
 - Per-boundary trust levels so "internal to more-internal" crossings can be treated differently from "internet to anything".
 
-## Running the tests
+## Contributing
+
+Issues and pull requests are welcome. For a new rule, please include the STRIDE category, the conditions it should fire on, mitigations and any ATT&CK technique that genuinely fits.
 
 ```bash
-python -m unittest discover -s tests -v
+python -m pip install -e . ruff mypy types-PyYAML coverage
+python -m ruff check . && python -m ruff format --check .
+python -m mypy
+python -m coverage run -m unittest discover -s tests && python -m coverage report
 ```
 
-## License
+If you change a rule or the report format, regenerate the example reports:
+
+```bash
+threatsketch report examples/ecommerce-aws.yaml -o examples/ecommerce-aws.report.md
+threatsketch report examples/connected-car-telemetry.yaml -o examples/connected-car-telemetry.report.md
+```
+
+To preview the demo site locally: `python scripts/build_site.py` and open `site/index.html`.
+
+## Releasing
+
+1. Update the version in `pyproject.toml` and `threatsketch/__init__.py`, and move the changelog entries under the new version in [CHANGELOG.md](CHANGELOG.md).
+2. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+3. The [release workflow](.github/workflows/release.yml) checks the tag matches the version, builds the sdist and wheel, attaches them to a GitHub Release and publishes to PyPI.
+
+PyPI publishing uses [trusted publishing](https://docs.pypi.org/trusted-publishers/), so no API token is stored in the repository. Before the first release, the owner must configure it on pypi.org: add a (pending) trusted publisher for project `threatsketch-cli`, owner `elsyian`, repository `threatsketch`, workflow `release.yml`, environment `pypi`, and create a `pypi` environment in the repository settings. Until then the PyPI job will fail and the GitHub Release will still be created.
+
+GitHub Pages must be enabled with **Source: GitHub Actions** for the live demo workflow to deploy.
+
+## Security
+
+See [SECURITY.md](SECURITY.md). Please report vulnerabilities privately through GitHub's **Report a vulnerability** button rather than in a public issue.
+
+## Licence
 
 MIT - see [LICENSE](LICENSE).
