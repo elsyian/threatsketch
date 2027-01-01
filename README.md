@@ -47,6 +47,7 @@ What makes it interesting to build is that most of the obvious findings really a
 - **Markdown, JSON and HTML reports** - a summary by STRIDE category and severity, the diagram, and a linked threat list. The HTML report is a single self-contained page.
 - **Accepted risks** - record that a threat has been consciously accepted (with a reason) and it moves to its own section. Acceptances that no longer match anything are flagged so they cannot hide a later regression.
 - **CI-friendly** - `--fail-on high` exits non-zero so a pipeline can stop a design change that introduces a high-severity threat.
+- **Model diffs** - `threatsketch diff old.yaml new.yaml` lists only the threats a change adds, removes, re-rates or accepts.
 - **Strict, helpful validation** - every problem reported at once, "did you mean" suggestions for typos, duplicate YAML keys rejected, safe YAML loading.
 - **Safe output** - model text is escaped for Markdown, Mermaid and HTML, so a model edited in a pull request cannot inject links, scripts or diagram syntax into the reports.
 
@@ -142,12 +143,32 @@ Flows get an id of `source->target` (with `#2`, `#3`... for repeats) unless you 
 |---|---|
 | `threatsketch validate MODEL` | Check the model and report every problem at once. |
 | `threatsketch report MODEL [-f md\|json\|html] [-o FILE] [--fail-on SEVERITY]` | Analyse the model and write a report (Markdown by default, to stdout unless `-o` is given). |
+| `threatsketch diff OLD NEW [-f md\|json] [-o FILE] [--fail-on SEVERITY]` | Compare two versions of a model: new, resolved, re-rated and newly accepted threats. |
 | `threatsketch diagram MODEL [--fenced] [--plain] [--direction LR\|TB\|RL\|BT] [-o FILE]` | Print the Mermaid data-flow diagram. `--plain` turns off risk highlighting. |
 | `threatsketch rules [--category PREFIX]` | List the built-in rules, optionally for one STRIDE category. |
 
-Exit codes: `0` success, `1` open threats at or above `--fail-on`, `2` invalid model, usage error or unwritable output.
+Exit codes: `0` success, `1` open threats at or above `--fail-on` (for `diff`, only new or worsened ones), `2` invalid model, usage error or unwritable output.
 
 Status lines are coloured on a terminal; set `NO_COLOR=1` to turn that off. Report content is never coloured.
+
+### Comparing two versions
+
+`diff` shows what a design change does to the threat list. Turning off encryption on the shopper-to-storefront flow in the example model gives:
+
+````markdown
+## Threat model changes: Small e-commerce shop on AWS
+
+2 new, 0 resolved, 0 changed severity, 0 newly accepted, 16 unchanged.
+
+### New threats
+
+| Severity | Rule | Threat | Target |
+|---|---|---|---|
+| high | `TS-I-001` | Unencrypted flow crosses a trust boundary | Shopper -> Storefront (ECS) |
+| medium | `TS-T-001` | Sensitive data in transit is not integrity-protected | Shopper -> Storefront (ECS) |
+````
+
+Threats are matched by rule and target id, so renaming a component's `id` shows up as one resolved and one new threat. Newly accepted threats are listed separately from resolved ones, because the weakness is still there.
 
 ## Example output
 
@@ -240,6 +261,7 @@ YAML --> model.py --> engine.py --> report.py / html_report.py / diagram.py
 - **`model.py`** parses the YAML with a safe loader that also rejects duplicate keys, turns it into small frozen dataclasses and validates it. It collects every error rather than stopping at the first, and uses `difflib` for the "did you mean" hints. Flows default to *unauthenticated and unencrypted* - a threat model should assume the worst until told otherwise.
 - **`rules.py`** holds the rule set as data. Each rule says whether it applies to a component or a flow and lists conditions such as `{"crosses_boundary": True, "encrypted": False}` or `{"type": ["database", "storage"], "missing_control": "audit_logging"}`.
 - **`engine.py`** maps each condition name to a small predicate and fires a rule when all its conditions hold. Some flow rules escalate one severity level when the flow carries `restricted` data. Rule definitions are checked at import time (and in the tests), so a typo in a condition name fails loudly. Threats are sorted (open before accepted, worst first, then STRIDE order) and numbered so reports diff cleanly between runs.
+- **`diff.py`** compares two analyses. It matches threats by rule and target rather than T-number, because one new critical threat renumbers everything after it.
 - **`diagram.py`** emits Mermaid `flowchart` source. Node IDs are prefixed (`c_`, `b_`) so component names like `end` cannot clash with Mermaid keywords, and labels are escaped with Mermaid entity codes.
 - **`report.py`** and **`html_report.py`** build the Markdown, JSON and HTML. Model text is escaped for each format; the HTML page loads a pinned Mermaid version from jsDelivr under a Content-Security-Policy and falls back to showing the diagram source.
 
@@ -256,7 +278,6 @@ YAML --> model.py --> engine.py --> report.py / html_report.py / diagram.py
 
 - Custom rules loaded from a YAML file alongside the model.
 - Attack-path analysis across multiple hops using the flow graph.
-- A `diff` command that compares two versions of a model and reports new threats (handy in pull requests).
 - Export to SARIF so threats show up in GitHub code scanning, and to OWASP Threat Dragon.
 - Per-boundary trust levels so "internal to more-internal" crossings can be treated differently from "internet to anything".
 

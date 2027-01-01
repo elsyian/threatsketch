@@ -1,6 +1,7 @@
 """Command-line interface.
 
-Exit codes: 0 success, 1 threats at or above ``--fail-on``, 2 invalid model or usage.
+Exit codes: 0 success, 1 threats at or above ``--fail-on`` (for ``diff``, only new or worsened
+ones), 2 invalid model or usage.
 """
 
 from __future__ import annotations
@@ -8,11 +9,13 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TextIO
 
 from . import __version__
 from .diagram import DIRECTIONS, fenced, to_mermaid
+from .diff import compare, render_diff_json, render_diff_markdown
 from .engine import Analysis, analyse
 from .html_report import render_html
 from .model import ModelError, SystemModel, load_model
@@ -47,16 +50,17 @@ def _load(path: str, err: TextIO) -> SystemModel | None:
         return None
 
 
-def _write(text: str, output: str | None, model_path: str, out: TextIO, err: TextIO) -> bool:
+def _write(text: str, output: str | None, model_paths: Sequence[str], out: TextIO, err: TextIO) -> bool:
     """Write to ``output`` (or ``out``). Returns False, with a message, if that is not possible."""
     if not output:
         out.write(text)
         return True
     target = Path(output)
     try:
-        if target.exists() and target.resolve() == Path(model_path).resolve():
-            err.write(f"Refusing to overwrite the input model {model_path} with the report\n")
-            return False
+        for model_path in model_paths:
+            if target.exists() and target.resolve() == Path(model_path).resolve():
+                err.write(f"Refusing to overwrite the input model {model_path} with the report\n")
+                return False
         target.write_text(text, encoding="utf-8")
     except OSError as exc:
         err.write(f"Cannot write {output}: {exc.strerror or exc}\n")
@@ -98,7 +102,7 @@ def cmd_diagram(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         return EXIT_INVALID
     analysis = None if args.plain else analyse(model)
     source = to_mermaid(model, analysis, direction=args.direction)
-    if not _write(fenced(source) if args.fenced else source, args.output, args.model, out, err):
+    if not _write(fenced(source) if args.fenced else source, args.output, [args.model], out, err):
         return EXIT_INVALID
     return EXIT_OK
 
@@ -111,7 +115,7 @@ def cmd_report(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     if model is None:
         return EXIT_INVALID
     analysis = analyse(model)
-    if not _write(RENDERERS[args.format](analysis), args.output, args.model, out, err):
+    if not _write(RENDERERS[args.format](analysis), args.output, [args.model], out, err):
         return EXIT_INVALID
     _warn_stale(analysis, err)
     if args.output:
@@ -125,6 +129,24 @@ def cmd_report(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         err.write(
             _paint(f"Failing: {len(failing)} open threat(s) at or above '{args.fail_on}'", "31", err) + "\n"
         )
+        return EXIT_THREATS
+    return EXIT_OK
+
+
+DIFF_RENDERERS = {"md": render_diff_markdown, "json": render_diff_json}
+
+
+def cmd_diff(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
+    old, new = _load(args.old, err), _load(args.new, err)
+    if old is None or new is None:
+        return EXIT_INVALID
+    diff = compare(analyse(old), analyse(new))
+    if not _write(DIFF_RENDERERS[args.format](diff), args.output, [args.old, args.new], out, err):
+        return EXIT_INVALID
+    failing = diff.regressions(args.fail_on) if args.fail_on else []
+    if failing:
+        message = f"Failing: {len(failing)} new or worsened threat(s) at or above '{args.fail_on}'"
+        err.write(_paint(message, "31", err) + "\n")
         return EXIT_THREATS
     return EXIT_OK
 
@@ -164,6 +186,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--fail-on", choices=SEVERITIES, help="exit 1 if any open threat is at or above this severity"
     )
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("diff", help="compare two versions of a model and report changed threats")
+    p.add_argument("old", help="path to the earlier YAML model")
+    p.add_argument("new", help="path to the later YAML model")
+    p.add_argument("-o", "--output", help="write to this file instead of stdout")
+    p.add_argument("-f", "--format", choices=sorted(DIFF_RENDERERS), default="md", help="default: md")
+    p.add_argument(
+        "--fail-on",
+        choices=SEVERITIES,
+        help="exit 1 if a new or worsened threat is at or above this severity",
+    )
+    p.set_defaults(func=cmd_diff)
 
     p = sub.add_parser("diagram", help="print a Mermaid data-flow diagram")
     p.add_argument("model", help="path to the YAML model")

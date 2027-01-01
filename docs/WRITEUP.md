@@ -96,6 +96,16 @@ jobs:
       - run: threatsketch report docs/threat-model.yaml -o threat-model.md --fail-on high
 ```
 
+To fail only on what a pull request *adds*, compare it with the base branch. This needs `fetch-depth: 0` on the checkout step:
+
+```yaml
+      - env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git show "origin/$BASE:docs/threat-model.yaml" > base.yaml
+          threatsketch diff base.yaml docs/threat-model.yaml --fail-on high >> "$GITHUB_STEP_SUMMARY"
+```
+
 A few practical notes:
 
 - **Start with a threshold you can meet.** Introduce the check with `--fail-on critical`, fix or accept what it finds, then tighten it.
